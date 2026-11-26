@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://checkout.razorpay.com; style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; font-src 'self' https://fonts.gstatic.com; img-src 'self' https://*.razorpay.com data:; media-src 'self'; frame-src https://api.razorpay.com https://checkout.razorpay.com; connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com https://checkout.razorpay.com; object-src 'none'; base-uri 'self'; form-action 'self' https://api.razorpay.com" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta name="description" content="Adarsh Video Games — Premium gaming destination since 1987. Consoles, games, and a legacy built on trust." />
+  <title>Adarsh Video Games — Since 1987</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&family=Press+Start+2P&family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet" referrerpolicy="no-referrer" />
+  <link rel="stylesheet" href="styles.css?v=2" />
+  <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
+  <script src="app.js?v=2" defer></script>
+</head>
+<body>
+
+  <!-- ====== NAVIGATION ====== -->
+  <nav class="nav" id="nav">
+    <div class="container">
+      <a href="#home" class="nav-logo">
+        <div class="nav-logo-mark">
+          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M21 6H3a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h18a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1zM7 14a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm5-2a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm4 1a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm0-3a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm2 1a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"/></svg>
+        </div>
+        Adarsh Video Games
+      </a>
+      <ul class="nav-links" id="navLinks">
+        <li><a href="#home">Home</a></li>
+        <li><a href="#consoles">Consoles</a></li>
+        <li><a href="#games">Games</a></li>
+        <li><a href="#legacy">Legacy</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ul>
+      <div class="nav-actions">
+        <button type="button" class="nav-cart-btn" id="cartBtn" aria-label="Open shopping bag" aria-expanded="false" aria-controls="cartDrawer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+            <line x1="3" y1="6" x2="21" y2="6"/>
+            <path d="M16 10a4 4 0 0 1-8 0"/>
+          </svg>
+          <span class="nav-cart-label">Bag</span>
+          <span class="nav-cart-count" id="cartCount">0</span>
+        </button>
+        <button type="button" class="nav-toggle" id="navToggle" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="navLinks">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+
+  <!-- ====== HERO ====== -->
+  <section class="hero" id="home">
+    <div class="container">
+      <div class="hero-split">
+
+        <!-- LEFT: Video with blended edge -->
+        <div class="hero-video-wrap" id="heroVideoWrap">
+          <video id="heroVideo" autoplay muted loop playsinline>
+            <source src="create_a_professional_video_of.mp4" type="video/mp4" />
+          </video>
+          <button type="button" class="video-sound-btn" id="soundToggle" aria-label="Toggle sound" aria-pressed="false">
+            <!-- Muted icon (default) -->
+            <svg id="iconMuted" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <!-- Unmuted icon (hidden initially) -->
+            <svg id="iconUnmuted" class="is-hidden" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M11 5L6 9H2v6h4l5 4V5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- RIGHT: Text content -->
+        <div class="hero-text">
+          <!-- Background slideshow -->
+          <div class="hero-bg-slideshow" id="heroBgSlideshow" aria-hidden="true">
+            <div class="hero-bg-slide hero-bg-slide--1 active"></div>
+            <div class="hero-bg-slide hero-bg-slide--2"></div>
+            <div class="hero-bg-slide hero-bg-slide--3"></div>
+          </div>
+          <p class="hero-label">Est. 1987 — Your local gaming authority</p>
+          <h1 class="hero-heading">The definitive<br/>place to play.</h1>
+          <p class="hero-desc">
+            Three decades of curating the best in gaming. From the latest consoles to 
+            rare collector editions — we know what gamers want because we are gamers.
+          </p>
+          <div class="hero-actions">
+            <button type="button" class="btn btn-fill" data-scroll-target="consoles">
+              Browse consoles
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+            </button>
+            <button type="button" class="btn btn-ghost" data-scroll-target="legacy">
+              Our story
+            </button>
+          </div>
+
+          <!-- Stats under text -->
+          <div class="hero-stats">
+            <div class="stat">
+              <span class="stat-value" data-count="37">0+</span>
+              <span class="stat-label">Years in business</span>
+            </div>
+            <div class="stat">
+              <span class="stat-value" data-count="5000">0+</span>
+              <span class="stat-label">Titles in stock</span>
+            </div>
+            <div class="stat">
+              <span class="stat-value" data-count="50000">0+</span>
+              <span class="stat-label">Customers served</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ====== CONSOLES ====== -->
+  <section class="products consoles-section" id="consoles">
+    <div class="container">
+      <div class="consoles-header reveal">
+        <div>
+          <p class="section-label">Consoles</p>
+          <h2 class="section-heading">Current generation.</h2>
+          <p class="section-desc">
+            Every console in our store is hand-inspected, tested, and comes with 
+            our personal setup guarantee.
+          </p>
+        </div>
+
+        <div class="console-tabs" role="tablist" aria-label="Select console spotlight">
+          <button type="button" class="console-tab is-active" data-console-tab="ps5" role="tab" aria-selected="true">
+            <span class="console-tab-dot dot-ps"></span>
+            PS5
+          </button>
+          <button type="button" class="console-tab" data-console-tab="xbox" role="tab" aria-selected="false">
+            <span class="console-tab-dot dot-xbox"></span>
+            Xbox Series X
+          </button>
+          <button type="button" class="console-tab" data-console-tab="switch" role="tab" aria-selected="false">
+            <span class="console-tab-dot dot-switch"></span>
+            Switch OLED
+          </button>
+        </div>
+      </div>
+
+      <!-- Interactive Cinema Hardware Spotlight -->
+      <div class="console-spotlight console-spotlight--ps5 reveal" id="consoleSpotlight">
+        <div class="console-spotlight-beam" aria-hidden="true"></div>
+
+        <div class="spotlight-stage" id="spotlightStage">
+          <div class="stage-grid-floor" aria-hidden="true"></div>
+          <div class="stage-aura" aria-hidden="true"></div>
+          <div class="stage-orbit" aria-hidden="true"></div>
+          <div class="stage-motes" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span><span></span>
+          </div>
+          <div class="stage-media-wrap" id="spotlightMediaWrap">
+            <img
+              id="spotlightImg"
+              class="stage-img"
+              src="assets/ps5-showcase.jpg"
+              alt="PlayStation 5 Standard Edition with DualSense controller"
+            />
+          </div>
+          <div class="stage-floor-glow" aria-hidden="true"></div>
+          <div class="stage-cursor-glow" aria-hidden="true"></div>
+        </div>
+
+        <div class="spotlight-info" id="spotlightInfo">
+          <div class="spotlight-meta">
+            <span class="spotlight-brand" id="spotlightBrand">
+              <span class="spotlight-live-dot" aria-hidden="true"></span>
+              PlayStation
+            </span>
+            <span class="tag tag-hot" id="spotlightTag">Popular</span>
+          </div>
+
+          <h3 class="spotlight-title" id="spotlightTitle">PS5 Standard Edition</h3>
+          <p class="spotlight-desc" id="spotlightDesc">
+            4K gaming up to 120fps, DualSense adaptive trigger haptics, and ultra-fast NVMe SSD loading. Tested in-store with personal setup support.
+          </p>
+
+          <div class="spotlight-specs" id="spotlightSpecs">
+            <div class="spotlight-spec">
+              <span class="spec-k">Output</span>
+              <span class="spec-v">4K · 120Hz HDR</span>
+            </div>
+            <div class="spotlight-spec">
+              <span class="spec-k">Storage</span>
+              <span class="spec-v">825GB Ultra-Fast SSD</span>
+            </div>
+            <div class="spotlight-spec">
+              <span class="spec-k">Controller</span>
+              <span class="spec-v">DualSense Haptics</span>
+            </div>
+            <div class="spotlight-spec">
+              <span class="spec-k">In-Store Perk</span>
+              <span class="spec-v">Tested &amp; Setup Ready</span>
+            </div>
+          </div>
+
+          <div class="spotlight-footer">
+            <div class="spotlight-price-wrap">
+              <span class="spotlight-price-label">Store Price</span>
+              <span class="spotlight-price" id="spotlightPrice">₹49,990</span>
+            </div>
+            <div class="spotlight-actions">
+              <button type="button" class="btn btn-fill spotlight-buy-btn" id="spotlightBuyBtn" data-buy-now="ps5">
+                Buy Now
+              </button>
+              <button type="button" class="btn btn-ghost spotlight-add-btn" id="spotlightAddBtn" data-add-cart="ps5">
+                + Bag
+              </button>
+              <button type="button" class="btn btn-ghost spotlight-ask-btn" id="spotlightAskBtn" data-ask-console="ps5">
+                Ask AI
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3-Column Interactive Console Lineup -->
+      <div class="console-grid">
+
+        <article class="console-card console-card--ps5 is-active reveal reveal-delay-1" data-console="ps5" tabindex="0" aria-label="Select PS5 Standard Edition spotlight">
+          <div class="console-card-beam" aria-hidden="true"></div>
+          <div class="console-card-stage">
+            <div class="console-card-aura" aria-hidden="true"></div>
+            <div class="console-card-ring" aria-hidden="true"></div>
+            <div class="console-card-tilt">
+              <img class="console-card-img-el" src="assets/ps5-showcase.jpg" alt="PlayStation 5 Standard Edition" />
+            </div>
+            <div class="console-card-floor" aria-hidden="true"></div>
+            <div class="console-card-sheen" aria-hidden="true"></div>
+          </div>
+          <div class="console-card-body">
+            <div class="console-card-top">
+              <div class="console-card-brand brand-ps">PlayStation</div>
+              <span class="tag tag-hot">Popular</span>
+            </div>
+            <h3 class="console-card-name">PS5 Standard Edition</h3>
+            <p class="console-card-desc">4K gaming, DualSense haptics, ultra-fast SSD. The complete package.</p>
+            <div class="console-spec-pills">
+              <span class="spec-pill">4K · 120Hz</span>
+              <span class="spec-pill">NVMe SSD</span>
+              <span class="spec-pill">DualSense</span>
+            </div>
+            <div class="console-card-footer">
+              <span class="console-card-price">₹49,990</span>
+              <div class="card-actions">
+                <button type="button" class="console-ask-btn" data-ask-console="ps5">Ask AI</button>
+                <button type="button" class="card-add-btn" data-add-cart="ps5">+ Bag</button>
+                <button type="button" class="card-buy-btn" data-buy-now="ps5">Buy</button>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="console-card console-card--xbox reveal reveal-delay-2" data-console="xbox" tabindex="0" aria-label="Select Xbox Series X spotlight">
+          <div class="console-card-beam" aria-hidden="true"></div>
+          <div class="console-card-stage">
+            <div class="console-card-aura" aria-hidden="true"></div>
+            <div class="console-card-ring" aria-hidden="true"></div>
+            <div class="console-card-tilt">
+              <img class="console-card-img-el" src="assets/xbox-showcase.jpg" alt="Xbox Series X" />
+            </div>
+            <div class="console-card-floor" aria-hidden="true"></div>
+            <div class="console-card-sheen" aria-hidden="true"></div>
+          </div>
+          <div class="console-card-body">
+            <div class="console-card-top">
+              <div class="console-card-brand brand-xbox">Xbox</div>
+              <span class="tag tag-stock">In stock</span>
+            </div>
+            <h3 class="console-card-name">Xbox Series X</h3>
+            <p class="console-card-desc">12 teraflops, Quick Resume, best-in-class backward compatibility.</p>
+            <div class="console-spec-pills">
+              <span class="spec-pill">12 TFLOPS</span>
+              <span class="spec-pill">1TB NVMe</span>
+              <span class="spec-pill">Quick Resume</span>
+            </div>
+            <div class="console-card-footer">
+              <span class="console-card-price">₹49,990</span>
+              <div class="card-actions">
+                <button type="button" class="console-ask-btn" data-ask-console="xbox">Ask AI</button>
+                <button type="button" class="card-add-btn" data-add-cart="xbox">+ Bag</button>
+                <button type="button" class="card-buy-btn" data-buy-now="xbox">Buy</button>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="console-card console-card--switch reveal reveal-delay-3" data-console="switch" tabindex="0" aria-label="Select Switch OLED spotlight">
+          <div class="console-card-beam" aria-hidden="true"></div>
+          <div class="console-card-stage">
+            <div class="console-card-aura" aria-hidden="true"></div>
+            <div class="console-card-ring" aria-hidden="true"></div>
+            <div class="console-card-tilt">
+              <img class="console-card-img-el" src="assets/switch-showcase.jpg" alt="Nintendo Switch OLED" />
+            </div>
+            <div class="console-card-floor" aria-hidden="true"></div>
+            <div class="console-card-sheen" aria-hidden="true"></div>
+          </div>
+          <div class="console-card-body">
+            <div class="console-card-top">
+              <div class="console-card-brand brand-switch">Nintendo</div>
+              <span class="tag tag-new">New</span>
+            </div>
+            <h3 class="console-card-name">Switch OLED</h3>
+            <p class="console-card-desc">7-inch OLED display, 64GB storage. Play at home or on the go.</p>
+            <div class="console-spec-pills">
+              <span class="spec-pill">7" OLED</span>
+              <span class="spec-pill">64GB Storage</span>
+              <span class="spec-pill">TV + Handheld</span>
+            </div>
+            <div class="console-card-footer">
+              <span class="console-card-price">₹27,499</span>
+              <div class="card-actions">
+                <button type="button" class="console-ask-btn" data-ask-console="switch">Ask AI</button>
+                <button type="button" class="card-add-btn" data-add-cart="switch">+ Bag</button>
+                <button type="button" class="card-buy-btn" data-buy-now="switch">Buy</button>
+              </div>
+            </div>
+          </div>
+        </article>
+
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ====== GAMES ====== -->
+  <section class="products games" id="games">
+    <div class="container">
+      <p class="section-label reveal">Games</p>
+      <h2 class="section-heading reveal">Handpicked collection.</h2>
+      <p class="section-desc reveal">
+        Curated titles across every platform — from blockbuster releases to hidden gems.
+      </p>
+
+      <div class="games-grid">
+
+        <div class="game-card reveal reveal-delay-1">
+          <div class="game-card-art game-art-elden">
+            <span class="game-icon" aria-hidden="true">⚔️</span>
+          </div>
+          <div class="game-card-info">
+            <div class="game-card-title">Elden Ring</div>
+            <div class="game-card-platform">PS5 · Xbox · PC</div>
+            <div class="game-card-bottom">
+              <div class="game-card-price">₹3,499</div>
+              <div class="card-actions">
+                <button type="button" class="card-add-btn" data-add-cart="elden-ring">+ Bag</button>
+                <button type="button" class="card-buy-btn" data-buy-now="elden-ring">Buy</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="game-card reveal reveal-delay-2">
+          <div class="game-card-art game-art-spiderman">
+            <span class="game-icon" aria-hidden="true">🕸️</span>
+          </div>
+          <div class="game-card-info">
+            <div class="game-card-title">Spider-Man 2</div>
+            <div class="game-card-platform">PS5 Exclusive</div>
+            <div class="game-card-bottom">
+              <div class="game-card-price">₹4,999</div>
+              <div class="card-actions">
+                <button type="button" class="card-add-btn" data-add-cart="spider-man-2">+ Bag</button>
+                <button type="button" class="card-buy-btn" data-buy-now="spider-man-2">Buy</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="game-card reveal reveal-delay-3">
+          <div class="game-card-art game-art-zelda">
+            <span class="game-icon" aria-hidden="true">🗡️</span>
+          </div>
+          <div class="game-card-info">
+            <div class="game-card-title">Zelda: Tears of the Kingdom</div>
+            <div class="game-card-platform">Nintendo Switch</div>
+            <div class="game-card-bottom">
+              <div class="game-card-price">₹4,299</div>
+              <div class="card-actions">
+                <button type="button" class="card-add-btn" data-add-cart="zelda-totk">+ Bag</button>
+                <button type="button" class="card-buy-btn" data-buy-now="zelda-totk">Buy</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="game-card reveal reveal-delay-4">
+          <div class="game-card-art game-art-forza">
+            <span class="game-icon" aria-hidden="true">🏎️</span>
+          </div>
+          <div class="game-card-info">
+            <div class="game-card-title">Forza Horizon 5</div>
+            <div class="game-card-platform">Xbox · PC</div>
+            <div class="game-card-bottom">
+              <div class="game-card-price">₹3,999</div>
+              <div class="card-actions">
+                <button type="button" class="card-add-btn" data-add-cart="forza-horizon-5">+ Bag</button>
+                <button type="button" class="card-buy-btn" data-buy-now="forza-horizon-5">Buy</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ====== LEGACY ====== -->
+  <section class="legacy" id="legacy">
+    <div class="container">
+      <div class="legacy-grid">
+
+        <div class="legacy-text reveal">
+          <p class="section-label">Our Legacy</p>
+          <h2 class="section-heading">Built on trust,<br/>not trends.</h2>
+
+          <p>
+            When we opened in 1987, gaming was a niche hobby run on cartridges and CRT screens. 
+            We stocked our first shelf with Famicom games and a single Atari console.
+          </p>
+          <p>
+            Three decades, five console generations, and countless format transitions later — 
+            we're still here. Not because we chased every trend, but because we earned the 
+            trust of every customer who walked through our door.
+          </p>
+
+          <div class="capabilities">
+            <div class="capability">
+              <div class="capability-icon cap-icon-accent">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="var(--accent)" aria-hidden="true"><circle cx="8" cy="8" r="3"/></svg>
+              </div>
+              <span>Expert recommendations</span>
+            </div>
+            <div class="capability">
+              <div class="capability-icon cap-icon-green">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="#4ade80" aria-hidden="true"><circle cx="8" cy="8" r="3"/></svg>
+              </div>
+              <span>Console repair lab</span>
+            </div>
+            <div class="capability">
+              <div class="capability-icon cap-icon-red">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="#f87171" aria-hidden="true"><circle cx="8" cy="8" r="3"/></svg>
+              </div>
+              <span>Local tournaments</span>
+            </div>
+            <div class="capability">
+              <div class="capability-icon cap-icon-amber">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="#fbbf24" aria-hidden="true"><circle cx="8" cy="8" r="3"/></svg>
+              </div>
+              <span>Rare collector items</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="timeline reveal">
+          <div class="timeline-item">
+            <div class="timeline-marker">
+              <div class="timeline-dot"></div>
+              <div class="timeline-line"></div>
+            </div>
+            <div>
+              <div class="timeline-year">1987</div>
+              <div class="timeline-title">The beginning</div>
+              <div class="timeline-desc">A 200 sq. ft. shop with a Famicom, two Atari consoles, and a dream. Adarsh Video Games opens in the heart of the city.</div>
+            </div>
+          </div>
+
+          <div class="timeline-item">
+            <div class="timeline-marker">
+              <div class="timeline-dot dot-green"></div>
+              <div class="timeline-line"></div>
+            </div>
+            <div>
+              <div class="timeline-year">1998</div>
+              <div class="timeline-title">PlayStation era</div>
+              <div class="timeline-desc">Became one of the first authorized Sony retailers in the region. The queue for Final Fantasy VII wrapped around the block.</div>
+            </div>
+          </div>
+
+          <div class="timeline-item">
+            <div class="timeline-marker">
+              <div class="timeline-dot dot-purple"></div>
+              <div class="timeline-line"></div>
+            </div>
+            <div>
+              <div class="timeline-year">2013</div>
+              <div class="timeline-title">Flagship expansion</div>
+              <div class="timeline-desc">Expanded to a full flagship format with a dedicated tournament arena and community events space.</div>
+            </div>
+          </div>
+
+          <div class="timeline-item">
+            <div class="timeline-marker">
+              <div class="timeline-dot dot-amber"></div>
+            </div>
+            <div>
+              <div class="timeline-year">2024</div>
+              <div class="timeline-title">Going digital</div>
+              <div class="timeline-desc">Same legendary service, now reaching gamers everywhere. The legacy continues — online and in-store.</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ====== FOOTER ====== -->
+  <footer class="footer" id="contact">
+    <div class="container">
+      <div class="footer-top">
+
+        <div class="footer-brand">
+          <div class="nav-logo">
+            <div class="nav-logo-mark">
+              <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M21 6H3a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h18a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1zM7 14a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm5-2a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm4 1a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm0-3a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm2 1a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"/></svg>
+            </div>
+            Adarsh Video Games
+          </div>
+          <p>Premium gaming destination since 1987. Consoles, curated collections, expert service, and a community built on trust.</p>
+        </div>
+
+        <div class="footer-col">
+          <h5>Navigate</h5>
+          <ul>
+            <li><a href="#home">Home</a></li>
+            <li><a href="#consoles">Consoles</a></li>
+            <li><a href="#games">Games</a></li>
+            <li><a href="#legacy">Our Legacy</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h5>Services</h5>
+          <ul>
+            <li><a href="#consoles">Console sales</a></li>
+            <li><a href="#legacy">Repair services</a></li>
+            <li><a href="#legacy">Trade-in program</a></li>
+            <li><a href="#legacy">Game tournaments</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h5>Visit Us</h5>
+          <ul>
+            <li><span class="footer-info-item">Main Market, City Center</span></li>
+            <li><span class="footer-info-item">Mon–Sat: 10 AM – 9 PM</span></li>
+            <li><span class="footer-info-item">Sunday: 11 AM – 7 PM</span></li>
+            <li><span class="footer-info-item">+91 98XXX XXXXX</span></li>
+          </ul>
+        </div>
+
+      </div>
+
+      <div class="footer-bottom">
+        <p>© 2024 Adarsh Video Games. All rights reserved.</p>
+        <div class="footer-bottom-links">
+          <a href="#contact">Privacy</a>
+          <a href="#contact">Terms</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+
+  <!-- ====== CHAT WIDGET ====== -->
+  <button type="button" class="chat-fab" id="chatFab" aria-label="Open chat assistant" aria-expanded="false" aria-controls="chatPanel">
+    <!-- Chat icon -->
+    <svg class="icon-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+    </svg>
+    <!-- Close icon -->
+    <svg class="icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <line x1="18" y1="6" x2="6" y2="18"/>
+      <line x1="6" y1="6" x2="18" y2="18"/>
+    </svg>
+  </button>
+
+  <div class="chat-panel" id="chatPanel" role="dialog" aria-label="Adarsh Assistant chat" aria-hidden="true">
+    <!-- Header -->
+    <div class="chat-header">
+      <div class="chat-header-avatar">
+        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M21 6H3a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h18a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1zM7 14a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm5-2a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm4 1a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm0-3a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm2 1a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"/></svg>
+      </div>
+      <div class="chat-header-info">
+        <div class="chat-header-name">Adarsh Assistant</div>
+        <div class="chat-header-status">Online</div>
+      </div>
+    </div>
+
+    <!-- Messages -->
+    <div class="chat-messages" id="chatMessages" aria-live="polite">
+      <div class="chat-msg bot">
+        Hey there, gamer! 🎮 Welcome to Adarsh Video Games. I can help you with consoles, games, pricing, store hours, or anything else. What's on your mind?
+      </div>
+      <div class="chat-typing" id="chatTyping" aria-hidden="true">
+        <div class="chat-typing-dot"></div>
+        <div class="chat-typing-dot"></div>
+        <div class="chat-typing-dot"></div>
+      </div>
+    </div>
+
+    <!-- Input -->
+    <div class="chat-input-area">
+      <input
+        type="text"
+        class="chat-input"
+        id="chatInput"
+        placeholder="Ask about consoles, games, prices…"
+        maxlength="500"
+        autocomplete="off"
+        aria-label="Chat message"
+      />
+      <button type="button" class="chat-send-btn" id="chatSend" aria-label="Send message">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="22" y1="2" x2="11" y2="13"/>
+          <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="chat-footer-note">
+      Powered by <span>Gemini AI</span>
+    </div>
+  </div>
+
+  <!-- ====== CART & RAZORPAY CHECKOUT DRAWER ====== -->
+  <div class="cart-backdrop" id="cartBackdrop" aria-hidden="true"></div>
+  <aside class="cart-drawer" id="cartDrawer" role="dialog" aria-modal="true" aria-labelledby="cartDrawerTitle" aria-hidden="true">
+    <div class="cart-header">
+      <h3 id="cartDrawerTitle">Your Bag</h3>
+      <button type="button" class="cart-close-btn" id="cartClose" aria-label="Close shopping bag">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"/>
+          <line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="cart-body">
+      <div class="cart-empty" id="cartEmpty">
+        <p>Your gaming bag is empty. Add a console or game to check out.</p>
+        <a href="#consoles" class="btn btn-ghost">Browse Consoles</a>
+      </div>
+
+      <div class="cart-items is-hidden" id="cartItems"></div>
+
+      <form class="checkout-form is-hidden" id="checkoutForm" novalidate>
+        <div class="checkout-form-title">Customer &amp; Fulfillment</div>
+
+        <div class="checkout-field">
+          <label for="custName">Full Name</label>
+          <input type="text" id="custName" class="checkout-input" placeholder="e.g. Rohan Sharma" maxlength="80" autocomplete="name" required />
+        </div>
+
+        <div class="checkout-field">
+          <label for="custEmail">Email Address</label>
+          <input type="email" id="custEmail" class="checkout-input" placeholder="e.g. rohan@example.com" maxlength="120" autocomplete="email" required />
+        </div>
+
+        <div class="checkout-field">
+          <label for="custPhone">Phone Number</label>
+          <input type="tel" id="custPhone" class="checkout-input" placeholder="e.g. +91 98XXXXXXXX" maxlength="18" autocomplete="tel" required />
+        </div>
+
+        <div class="checkout-field">
+          <label>Order Fulfillment</label>
+          <div class="fulfillment-toggle">
+            <label class="fulfillment-opt">
+              <input type="radio" name="fulfillment" value="pickup" checked />
+              Store Pickup
+            </label>
+            <label class="fulfillment-opt">
+              <input type="radio" name="fulfillment" value="delivery" />
+              Local Delivery
+            </label>
+          </div>
+        </div>
+
+        <div class="checkout-field is-hidden" id="deliveryAddressGroup">
+          <label for="custAddress">Delivery Address</label>
+          <input type="text" id="custAddress" class="checkout-input" placeholder="House / Street / Landmark" maxlength="200" autocomplete="street-address" />
+        </div>
+      </form>
+
+      <div class="cart-alert is-hidden" id="cartAlert" role="alert"></div>
+
+      <div class="order-success is-hidden" id="orderSuccess" aria-live="polite">
+        <span class="order-success-badge">Payment Verified</span>
+        <h4>Thank you for your order!</h4>
+        <div class="order-receipt-grid" id="orderReceiptGrid"></div>
+        <button type="button" class="btn btn-fill" id="orderDoneBtn">Continue Shopping</button>
+      </div>
+    </div>
+
+    <div class="cart-footer is-hidden" id="cartFooter">
+      <div class="cart-total-row">
+        <span class="cart-total-label">Total Payable</span>
+        <span class="cart-total-value" id="cartTotal">₹0</span>
+      </div>
+      <button type="button" class="btn btn-fill cart-pay-btn" id="payWithRazorpayBtn">Pay with Razorpay</button>
+      <div class="cart-pay-note">Secured by Razorpay · UPI, Cards, NetBanking &amp; Wallets</div>
+    </div>
+  </aside>
+
+</body>
+</html>

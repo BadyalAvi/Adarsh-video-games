@@ -1,0 +1,12 @@
+{
+  "name": "adarsh-video-games-website",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Adarsh Video Games storefront and secure Gemini chat proxy",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
