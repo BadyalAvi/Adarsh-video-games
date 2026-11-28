@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Store Manager — Adarsh Video Games</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" referrerpolicy="no-referrer" />
+  <link rel="stylesheet" href="/admin.css?v=1" />
+  <script src="/admin.js?v=1" defer></script>
+</head>
+<body>
+
+  <!-- ====== AUTH SCREEN ====== -->
+  <main class="auth-wrap" id="authWrap">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M21 6H3a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h18a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1zM7 14a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm5-2a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm4 1a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm0-3a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm2 1a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"/></svg>
+        </span>
+        <div>
+          <h1>Store Manager</h1>
+          <p>Adarsh Video Games · Est. 1986</p>
+        </div>
+      </div>
+
+      <p class="auth-sub">Sign in with your store passcode to adjust prices, manage stock, and add or update products.</p>
+
+      <div class="alert-box is-hidden" id="loginAlert" role="alert"></div>
+
+      <form id="loginForm" class="auth-form">
+        <label class="field-label" for="adminPasswordInput">Store Passcode</label>
+        <input
+          type="password"
+          id="adminPasswordInput"
+          class="text-input"
+          placeholder="Enter store passcode"
+          autocomplete="current-password"
+          required
+        />
+        <button type="submit" class="btn btn-primary btn-full" id="loginBtn">Open Store Manager</button>
+      </form>
+
+      <a class="back-link" href="/">← Back to Live Website</a>
+    </div>
+  </main>
+
+
+  <!-- ====== ADMIN SHELL ====== -->
+  <div class="admin-shell is-hidden" id="adminShell">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="topbar-brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M21 6H3a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h18a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1zM7 14a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm5-2a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm4 1a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm0-3a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm2 1a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"/></svg>
+          </span>
+          <div>
+            <strong>Store Manager</strong>
+            <span class="topbar-meta" id="lastSyncText">Synced</span>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <a href="/" target="_blank" rel="noopener noreferrer" class="btn btn-ghost">Live Website ↗</a>
+          <button type="button" class="btn btn-ghost" id="exportCatalogBtn">Export Backup</button>
+          <button type="button" class="btn btn-ghost" id="importCatalogBtn">Restore Backup</button>
+          <input type="file" id="importFileInput" class="is-hidden" accept="application/json,.json" />
+          <button type="button" class="btn btn-ghost btn-danger-ghost" id="logoutBtn">Sign Out</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="container">
+      <section class="summary-bar">
+        <div class="summary-stats" id="summaryStats">
+          <div class="stat-pill"><span id="statTotal">0</span> Total Products</div>
+          <div class="stat-pill"><span id="statInStock">0</span> In Stock</div>
+          <div class="stat-pill"><span id="statHidden">0</span> Hidden</div>
+        </div>
+        <div class="summary-note">
+          Changes update the live storefront, Razorpay checkout totals, and AI assistant immediately.
+        </div>
+      </section>
+
+      <div class="alert-box is-hidden" id="globalAlert" role="status" aria-live="polite"></div>
+
+      <section class="toolbar">
+        <div class="filter-tabs" role="tablist" aria-label="Filter catalog sections">
+          <button type="button" class="filter-tab is-active" data-section-filter="all">All</button>
+          <button type="button" class="filter-tab" data-section-filter="consoles">Consoles &amp; Handhelds</button>
+          <button type="button" class="filter-tab" data-section-filter="accessories">Accessories &amp; Gear</button>
+          <button type="button" class="filter-tab" data-section-filter="games">Games</button>
+        </div>
+
+        <div class="toolbar-right">
+          <input
+            type="search"
+            id="searchInput"
+            class="text-input search-input"
+            placeholder="Search products or prices…"
+            aria-label="Search products"
+          />
+          <button type="button" class="btn btn-primary" id="addProductBtn">+ Add Product</button>
+        </div>
+      </section>
+
+      <section class="product-list" id="adminProductList"></section>
+    </div>
+  </div>
+
+
+  <!-- ====== ADD / EDIT PRODUCT MODAL ====== -->
+  <div class="modal-backdrop is-hidden" id="modalBackdrop" aria-hidden="true"></div>
+  <div class="modal is-hidden" id="productModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-hidden="true">
+    <div class="modal-head">
+      <h2 id="modalTitle">Edit Product</h2>
+      <button type="button" class="icon-btn" id="modalCloseBtn" aria-label="Close product editor">✕</button>
+    </div>
+
+    <form id="productForm" class="modal-body">
+      <input type="hidden" id="fieldId" />
+
+      <div class="form-grid">
+        <div class="field-group span-2">
+          <label class="field-label" for="fieldName">Product Name *</label>
+          <input type="text" id="fieldName" class="text-input" maxlength="90" required placeholder="e.g. PS5 Slim Digital Edition" />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="fieldSection">Website Section *</label>
+          <select id="fieldSection" class="text-input">
+            <option value="consoles">Consoles &amp; Handhelds</option>
+            <option value="accessories">Accessories &amp; Gear</option>
+            <option value="games">Games Collection</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="fieldCategory">Sub-Category *</label>
+          <select id="fieldCategory" class="text-input"></select>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="fieldBrand">Brand / Platform Label</label>
+          <input type="text" id="fieldBrand" class="text-input" maxlength="60" placeholder="e.g. PlayStation / Xbox / PC" />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="fieldSpecLine">Short Highlights / Spec Line</label>
+          <input type="text" id="fieldSpecLine" class="text-input" maxlength="120" placeholder="e.g. 1TB SSD · Tested · +₹220 shipping" />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="fieldPriceType">Pricing Mode</label>
+          <select id="fieldPriceType" class="text-input">
+            <option value="fixed">Fixed Price (Online + COD)</option>
+            <option value="quote">Price on Request (WhatsApp)</option>
+          </select>
+        </div>
+
+        <div class="field-group" id="fixedPriceGroup">
+          <label class="field-label" for="fieldPrice">Selling Price (₹) *</label>
+          <input type="number" id="fieldPrice" class="text-input" min="1" max="500000" step="1" placeholder="49990" />
+        </div>
+
+        <div class="field-group" id="mrpGroup">
+          <label class="field-label" for="fieldMrp">Original MRP (₹, optional)</label>
+          <input type="number" id="fieldMrp" class="text-input" min="0" max="600000" step="1" placeholder="Leave blank if none" />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="fieldBadgeText">Corner Badge Text</label>
+          <input type="text" id="fieldBadgeText" class="text-input" maxlength="32" placeholder="e.g. Save ₹1,500 or Popular" />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="fieldBadgeStyle">Badge Style</label>
+          <select id="fieldBadgeStyle" class="text-input">
+            <option value="default">Neutral</option>
+            <option value="green">Green (In Stock)</option>
+            <option value="save">Emerald (Discount)</option>
+            <option value="amber">Amber (Featured / Quote)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="photo-section">
+        <div class="photo-preview-box">
+          <img id="fieldImagePreview" class="is-hidden" alt="Product preview" />
+          <span id="fieldImagePlaceholder">No image selected</span>
+        </div>
+
+        <div class="photo-controls">
+          <label class="field-label" for="fieldImageSelect">Product Photo</label>
+          <select id="fieldImageSelect" class="text-input">
+            <option value="">No image (minimal card)</option>
+          </select>
+
+          <div class="upload-row">
+            <label class="btn btn-ghost upload-btn" for="uploadPhotoInput">Upload New Photo</label>
+            <input type="file" id="uploadPhotoInput" class="is-hidden" accept="image/png,image/jpeg,image/webp" />
+            <span class="upload-hint" id="uploadStatus">PNG, JPG or WebP (max 2 MB)</span>
+          </div>
+
+          <label class="check-row">
+            <input type="checkbox" id="fieldDarkBlend" />
+            <span>Dark studio background photo (blend black into card)</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="toggle-grid">
+        <label class="check-row">
+          <input type="checkbox" id="fieldInStock" checked />
+          <span>In Stock (allow ordering)</span>
+        </label>
+        <label class="check-row">
+          <input type="checkbox" id="fieldVisible" checked />
+          <span>Show on Website</span>
+        </label>
+        <label class="check-row" id="spotlightCheckRow">
+          <input type="checkbox" id="fieldSpotlight" />
+          <span>Feature in Top Console Spotlight</span>
+        </label>
+      </div>
+
+      <div class="spotlight-fields is-hidden" id="spotlightFields">
+        <label class="field-label" for="fieldSpotlightDesc">Spotlight Description</label>
+        <textarea id="fieldSpotlightDesc" class="text-input" rows="2" maxlength="260" placeholder="Detailed overview shown inside the featured spotlight..."></textarea>
+      </div>
+
+      <div class="alert-box is-hidden" id="modalAlert" role="alert"></div>
+
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" id="modalCancelBtn">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="modalSaveBtn">Save Product</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="toast is-hidden" id="adminToast" role="status" aria-live="polite"></div>
+
+</body>
+</html>

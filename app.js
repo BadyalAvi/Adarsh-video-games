@@ -388,10 +388,12 @@
   const spotlightPrice = document.getElementById('spotlightPrice');
   const spotlightMrp = document.getElementById('spotlightMrp');
   const spotlightAskBtn = document.getElementById('spotlightAskBtn');
-  const consoleTabs = document.querySelectorAll('[data-console-tab]');
-  const consoleCards = document.querySelectorAll('.product-card[data-console]');
+  const consoleTabsContainer = document.querySelector('.console-tabs');
+  const consoleGridEl = document.getElementById('consoleGrid');
+  const accessoriesGridEl = document.getElementById('accessoriesGrid');
+  const gamesGridEl = document.querySelector('.games-grid');
 
-  const consoleOrder = ['ps5', 'xbox', 'switch', 'ps4-1tb', 'psp-3000'];
+  let consoleOrder = ['ps5', 'xbox', 'switch', 'ps4-1tb', 'psp-3000'];
   let activeConsoleKey = 'ps5';
   let switchTimer = null;
   let autoCycleTimer = null;
@@ -445,34 +447,45 @@
     }
     const spotlightBuyBtn = document.getElementById('spotlightBuyBtn');
     const spotlightAddBtn = document.getElementById('spotlightAddBtn');
-    if (spotlightBuyBtn) spotlightBuyBtn.setAttribute('data-buy-now', key);
-    if (spotlightAddBtn) spotlightAddBtn.setAttribute('data-add-cart', key);
-    renderSpotlightSpecs(item.specs);
+    const inStock = item.inStock !== false;
+    if (spotlightBuyBtn) {
+      spotlightBuyBtn.setAttribute('data-buy-now', key);
+      spotlightBuyBtn.disabled = !inStock;
+      spotlightBuyBtn.textContent = inStock ? 'Buy Now' : 'Out of Stock';
+    }
+    if (spotlightAddBtn) {
+      spotlightAddBtn.setAttribute('data-add-cart', key);
+      spotlightAddBtn.disabled = !inStock;
+    }
+    renderSpotlightSpecs(item.specs || []);
   }
 
   /* ---- Hardware & Accessories Category Filters ---- */
+  function applyCategoryFilterValue(pillAttr, cardSelector, categoryAttr, filterVal) {
+    const cards = document.querySelectorAll(cardSelector);
+    cards.forEach((card) => {
+      const cat = card.getAttribute(categoryAttr);
+      const show = filterVal === 'all' || cat === filterVal;
+      card.classList.toggle('is-filtered-out', !show);
+      if (show) {
+        card.classList.add('visible');
+        card.classList.remove('is-filter-entering');
+        if (!prefersReducedMotion) {
+          requestAnimationFrame(() => card.classList.add('is-filter-entering'));
+        }
+      }
+    });
+  }
+
   function setupCategoryFilter(pillAttr, cardSelector, categoryAttr) {
     const pills = document.querySelectorAll(`[${pillAttr}]`);
-    const cards = document.querySelectorAll(cardSelector);
-    if (!pills.length || !cards.length) return;
+    if (!pills.length) return;
 
     pills.forEach((pill) => {
       pill.addEventListener('click', () => {
         const filterVal = pill.getAttribute(pillAttr) || 'all';
         pills.forEach((p) => p.classList.toggle('is-active', p === pill));
-
-        cards.forEach((card) => {
-          const cat = card.getAttribute(categoryAttr);
-          const show = filterVal === 'all' || cat === filterVal;
-          card.classList.toggle('is-filtered-out', !show);
-          if (show) {
-            card.classList.add('visible');
-            card.classList.remove('is-filter-entering');
-            if (!prefersReducedMotion) {
-              requestAnimationFrame(() => card.classList.add('is-filter-entering'));
-            }
-          }
-        });
+        applyCategoryFilterValue(pillAttr, cardSelector, categoryAttr, filterVal);
       });
     });
   }
@@ -480,8 +493,8 @@
   setupCategoryFilter('data-hw-filter', '.product-card[data-hw-category]', 'data-hw-category');
   setupCategoryFilter('data-acc-filter', '.catalog-card[data-acc-category]', 'data-acc-category');
 
-  function selectConsole(key, manual = true) {
-    if (!Object.prototype.hasOwnProperty.call(CONSOLES_DATA, key) || key === activeConsoleKey) {
+  function selectConsole(key, manual = true, forceApply = false) {
+    if (!Object.prototype.hasOwnProperty.call(CONSOLES_DATA, key) || (key === activeConsoleKey && !forceApply)) {
       if (manual && autoCycleTimer !== null) {
         clearInterval(autoCycleTimer);
         autoCycleTimer = null;
@@ -491,13 +504,13 @@
 
     activeConsoleKey = key;
 
-    consoleTabs.forEach((tab) => {
+    document.querySelectorAll('[data-console-tab]').forEach((tab) => {
       const isMatch = tab.getAttribute('data-console-tab') === key;
       tab.classList.toggle('is-active', isMatch);
       tab.setAttribute('aria-selected', String(isMatch));
     });
 
-    consoleCards.forEach((card) => {
+    document.querySelectorAll('.product-card[data-console]').forEach((card) => {
       card.classList.toggle('is-active', card.getAttribute('data-console') === key);
     });
 
@@ -506,7 +519,7 @@
       autoCycleTimer = null;
     }
 
-    if (!spotlightEl || prefersReducedMotion) {
+    if (forceApply || !spotlightEl || prefersReducedMotion) {
       applySpotlightContent(key);
       return;
     }
@@ -521,33 +534,41 @@
     }, 170);
   }
 
-  consoleTabs.forEach((tab) => {
-    tab.addEventListener('click', () => {
-      const key = tab.getAttribute('data-console-tab');
+  if (consoleTabsContainer) {
+    consoleTabsContainer.addEventListener('click', (e) => {
+      const tab = e.target && e.target.closest ? e.target.closest('[data-console-tab]') : null;
+      const key = tab && tab.getAttribute('data-console-tab');
       if (key) selectConsole(key, true);
     });
-  });
-
-  consoleCards.forEach((card) => {
-    const key = card.getAttribute('data-console');
-    if (!key) return;
-
-    card.addEventListener('click', (e) => {
-      if (e.target && e.target.closest('button, a')) return;
-      selectConsole(key, true);
+  } else {
+    document.querySelectorAll('[data-console-tab]').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const key = tab.getAttribute('data-console-tab');
+        if (key) selectConsole(key, true);
+      });
     });
+  }
 
-    card.addEventListener('keydown', (e) => {
-      if ((e.key === 'Enter' || e.key === ' ') && e.target === card) {
+  if (consoleGridEl) {
+    consoleGridEl.addEventListener('click', (e) => {
+      if (e.target && e.target.closest && e.target.closest('button, a')) return;
+      const card = e.target && e.target.closest ? e.target.closest('.product-card[data-console]') : null;
+      const key = card && card.getAttribute('data-console');
+      if (key) selectConsole(key, true);
+    });
+    consoleGridEl.addEventListener('keydown', (e) => {
+      const card = e.target && e.target.closest ? e.target.closest('.product-card[data-console]') : null;
+      const key = card && card.getAttribute('data-console');
+      if (key && (e.key === 'Enter' || e.key === ' ') && e.target === card) {
         e.preventDefault();
         selectConsole(key, true);
       }
     });
-  });
+  }
 
   if (spotlightEl && !prefersReducedMotion) {
     autoCycleTimer = setInterval(() => {
-      if (document.hidden || spotlightEl.matches(':hover')) return;
+      if (document.hidden || spotlightEl.matches(':hover') || consoleOrder.length < 2) return;
       const nextIdx = (consoleOrder.indexOf(activeConsoleKey) + 1) % consoleOrder.length;
       selectConsole(consoleOrder[nextIdx], false);
     }, 7000);
@@ -720,7 +741,7 @@
   });
 
   /* ---- Shopping Bag & Razorpay Standard Checkout ---- */
-  const STORE_CATALOG = Object.freeze({
+  const STORE_CATALOG = {
     ps5: { id: 'ps5', name: 'PS5 Standard Edition', subtitle: 'PlayStation Console', priceINR: 49990, img: 'assets/ps5-showcase.jpg' },
     xbox: { id: 'xbox', name: 'Xbox Series X', subtitle: 'Xbox Console', priceINR: 49990, img: 'assets/xbox-showcase.jpg' },
     switch: { id: 'switch', name: 'Switch OLED', subtitle: 'Nintendo Console', priceINR: 27499, img: 'assets/switch-showcase.jpg' },
@@ -728,19 +749,19 @@
     'psp-3000': { id: 'psp-3000', name: 'PSP 3000 (60+ Games)', subtitle: '32GB SanDisk · Charger · Box', priceINR: 8599, img: 'assets/psp-showcase.jpg' },
     'psp-2000': { id: 'psp-2000', name: 'PSP 2000 (60+ Games)', subtitle: '32GB SanDisk · Charger · Box', priceINR: 7490, img: 'assets/psp-showcase.jpg' },
     'psp-street': { id: 'psp-street', name: 'PSP Street (60+ Games)', subtitle: '32GB SanDisk · Charger · Box', priceINR: 6700, img: 'assets/psp-showcase.jpg' },
-    'xbox-wireless-ctrl': { id: 'xbox-wireless-ctrl', name: 'Xbox Wireless Controller', subtitle: 'Wireless · Xbox / PC', priceINR: 5650, icon: '🎮' },
-    'xbox360-wireless-ctrl': { id: 'xbox360-wireless-ctrl', name: 'Xbox 360 Wireless Controller', subtitle: '2.4GHz Wireless', priceINR: 1750, icon: '🎮' },
-    'mario-light': { id: 'mario-light', name: 'Mario Light', subtitle: 'Collectible Lamp', priceINR: 1690, icon: '💡' },
-    '8bit-retro': { id: '8bit-retro', name: '8-Bit Games Retro System', subtitle: 'Classic 8-Bit Setup', priceINR: 1250, icon: '🕹️' },
-    'xbox360-wired-ctrl': { id: 'xbox360-wired-ctrl', name: 'Xbox 360 Wired Controller', subtitle: 'USB Wired · Xbox 360 / PC', priceINR: 890, icon: '🎮' },
-    'psp-battery': { id: 'psp-battery', name: 'PSP Battery (2000 / 3000)', subtitle: 'Replacement Battery', priceINR: 750, icon: '🔋' },
-    'ps2-wireless-ctrl': { id: 'ps2-wireless-ctrl', name: 'PS2 Play X Wireless Controller', subtitle: 'Wireless · PlayStation 2', priceINR: 690, icon: '🎮' },
-    'ps2-wired-ctrl': { id: 'ps2-wired-ctrl', name: 'PS2 Controller', subtitle: 'Wired · PlayStation 2', priceINR: 350, icon: '🎮' },
+    'xbox-wireless-ctrl': { id: 'xbox-wireless-ctrl', name: 'Xbox Wireless Controller', subtitle: 'Wireless · Xbox / PC', priceINR: 5650, img: 'assets/acc-xbox-wireless.jpg' },
+    'xbox360-wireless-ctrl': { id: 'xbox360-wireless-ctrl', name: 'Xbox 360 Wireless Controller', subtitle: '2.4GHz Wireless', priceINR: 1750, img: 'assets/acc-xbox360-wireless.png' },
+    'mario-light': { id: 'mario-light', name: 'Mario Light', subtitle: 'Collectible Lamp', priceINR: 1690, img: 'assets/acc-mario-light.jpg' },
+    '8bit-retro': { id: '8bit-retro', name: '8-Bit Games Retro System', subtitle: 'Classic 8-Bit Setup', priceINR: 1250, img: 'assets/acc-8bit-retro.png' },
+    'xbox360-wired-ctrl': { id: 'xbox360-wired-ctrl', name: 'Xbox 360 Wired Controller', subtitle: 'USB Wired · Xbox 360 / PC', priceINR: 890, img: 'assets/acc-xbox360-wired.png' },
+    'psp-battery': { id: 'psp-battery', name: 'PSP Battery (2000 / 3000)', subtitle: 'Replacement Battery', priceINR: 750, img: 'assets/acc-psp-battery.png' },
+    'ps2-wireless-ctrl': { id: 'ps2-wireless-ctrl', name: 'PS2 Play X Wireless Controller', subtitle: 'Wireless · PlayStation 2', priceINR: 690, img: 'assets/acc-ps2-wireless.png' },
+    'ps2-wired-ctrl': { id: 'ps2-wired-ctrl', name: 'PS2 Controller', subtitle: 'Wired · PlayStation 2', priceINR: 350, img: 'assets/acc-ps2-wired.png' },
     'elden-ring': { id: 'elden-ring', name: 'Elden Ring', subtitle: 'PS5 · Xbox · PC', priceINR: 3499, icon: '⚔️' },
     'spider-man-2': { id: 'spider-man-2', name: 'Spider-Man 2', subtitle: 'PS5 Exclusive', priceINR: 4999, icon: '🕸️' },
     'zelda-totk': { id: 'zelda-totk', name: 'Zelda: Tears of the Kingdom', subtitle: 'Nintendo Switch', priceINR: 4299, icon: '🗡️' },
     'forza-horizon-5': { id: 'forza-horizon-5', name: 'Forza Horizon 5', subtitle: 'Xbox · PC', priceINR: 3999, icon: '🏎️' }
-  });
+  };
 
   const CART_STORAGE_KEY = 'avg_bag_v1';
   const cartBtn = document.getElementById('cartBtn');
@@ -1307,28 +1328,39 @@
   if (policyClose) policyClose.addEventListener('click', closePolicyModal);
   if (policyBackdrop) policyBackdrop.addEventListener('click', closePolicyModal);
 
-  document.querySelectorAll('[data-add-cart]').forEach((btn) => {
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const id = btn.getAttribute('data-add-cart');
-      if (!id) return;
-      addToCart(id, false);
-      if (!btn.dataset.origLabel) btn.dataset.origLabel = btn.textContent;
-      btn.textContent = 'Added ✓';
-      clearTimeout(Number(btn.dataset.labelTimer || 0));
-      const tid = setTimeout(() => {
-        btn.textContent = btn.dataset.origLabel || '+ Bag';
-      }, 950);
-      btn.dataset.labelTimer = String(tid);
-    });
-  });
+  document.addEventListener('click', (e) => {
+    const adminLink = e.target.closest('a[href="/admin"]');
+    if (adminLink && window.location.protocol === 'file:') {
+      e.preventDefault();
+      window.location.href = 'http://127.0.0.1:3000/admin';
+      return;
+    }
 
-  document.querySelectorAll('[data-buy-now]').forEach((btn) => {
-    btn.addEventListener('click', (e) => {
+    const addBtn = e.target.closest('[data-add-cart]');
+    if (addBtn) {
       e.stopPropagation();
-      const id = btn.getAttribute('data-buy-now');
-      if (id) addToCart(id, true);
-    });
+      if (addBtn.disabled) return;
+      const id = addBtn.getAttribute('data-add-cart');
+      if (!id || !STORE_CATALOG[id] || STORE_CATALOG[id].inStock === false) return;
+      addToCart(id, false);
+      if (!addBtn.dataset.origLabel) addBtn.dataset.origLabel = addBtn.textContent;
+      addBtn.textContent = 'Added ✓';
+      clearTimeout(Number(addBtn.dataset.labelTimer || 0));
+      const tid = setTimeout(() => {
+        addBtn.textContent = addBtn.dataset.origLabel || '+ Bag';
+      }, 950);
+      addBtn.dataset.labelTimer = String(tid);
+      return;
+    }
+
+    const buyBtn = e.target.closest('[data-buy-now]');
+    if (buyBtn) {
+      e.stopPropagation();
+      if (buyBtn.disabled) return;
+      const id = buyBtn.getAttribute('data-buy-now');
+      if (!id || !STORE_CATALOG[id] || STORE_CATALOG[id].inStock === false) return;
+      addToCart(id, true);
+    }
   });
 
   if (cartBtn) cartBtn.addEventListener('click', () => setCartOpen(true));
@@ -1354,5 +1386,389 @@
     }
   });
 
+  function createEl(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function safeAssetSrc(src) {
+    if (typeof src !== 'string') return '';
+    const trimmed = src.trim();
+    if (/^(?:\.?\/)?assets\/[a-zA-Z0-9._/-]+$/.test(trimmed)) return trimmed;
+    if (/^https:\/\/[^\s"'<>]+$/i.test(trimmed)) return trimmed;
+    return '';
+  }
+
+  function applyBadgeClasses(badgeEl, style) {
+    badgeEl.className = 'badge';
+    if (style === 'green') badgeEl.classList.add('badge-green');
+    else if (style === 'save') badgeEl.classList.add('badge-save');
+    else if (style === 'amber') badgeEl.classList.add('badge-amber');
+  }
+
+  function createActionButtons(p) {
+    const actions = createEl('div', 'card-actions');
+    if (p.priceType === 'quote') {
+      const waLink = createEl('a', 'btn-card btn-card-wa', 'Inquire on WhatsApp');
+      waLink.href =
+        'https://wa.me/918976359829?text=' +
+        encodeURIComponent(`Hi Adarsh Video Games, I would like a quote for ${p.name}.`);
+      waLink.target = '_blank';
+      waLink.rel = 'noopener noreferrer';
+      actions.appendChild(waLink);
+      return actions;
+    }
+
+    const outOfStock = p.inStock === false;
+    const addBtn = createEl('button', 'btn-card', outOfStock ? 'Out of Stock' : '+ Bag');
+    addBtn.type = 'button';
+    addBtn.setAttribute('data-add-cart', p.id);
+    if (outOfStock) addBtn.disabled = true;
+
+    const buyBtn = createEl(
+      'button',
+      'btn-card btn-card-primary',
+      outOfStock ? 'Unavailable' : 'Buy Now'
+    );
+    buyBtn.type = 'button';
+    buyBtn.setAttribute('data-buy-now', p.id);
+    if (outOfStock) buyBtn.disabled = true;
+
+    actions.appendChild(addBtn);
+    actions.appendChild(buyBtn);
+    return actions;
+  }
+
+  function buildProductCard(p, index) {
+    const imgSrc = safeAssetSrc(p.image);
+    const isTextCard = !imgSrc;
+    const article = createEl(
+      'article',
+      'product-card reveal visible' +
+        (isTextCard ? ' product-card--text' : '') +
+        (p.featuredSpotlight && p.id === activeConsoleKey ? ' is-active' : '') +
+        (p.inStock === false ? ' is-out-of-stock' : '')
+    );
+    article.setAttribute('data-hw-category', p.category || 'current');
+    article.setAttribute('data-category', p.category || 'current');
+    article.setAttribute('data-delay', String((index % 3) + 1));
+    if (p.featuredSpotlight) {
+      article.setAttribute('data-console', p.id);
+      article.tabIndex = 0;
+    }
+
+    if (isTextCard) {
+      const mediaMin = createEl('div', 'product-media product-media-minimal');
+      mediaMin.appendChild(
+        createEl('span', 'product-media-title', p.minimalTag || p.brand || 'Classic')
+      );
+      mediaMin.appendChild(
+        createEl('span', 'product-media-sub', p.minimalSub || 'Storefront Edition')
+      );
+      article.appendChild(mediaMin);
+    } else {
+      const media = createEl('div', 'product-media');
+      const img = document.createElement('img');
+      img.src = imgSrc;
+      img.alt = p.name;
+      img.loading = 'lazy';
+      if (p.variantClass) img.className = p.variantClass;
+      media.appendChild(img);
+      article.appendChild(media);
+    }
+
+    const body = createEl('div', 'product-body');
+    const top = createEl('div', 'product-top');
+    top.appendChild(createEl('span', 'product-brand', p.brand || 'Hardware'));
+    const badgeText = p.inStock === false ? 'Out of Stock' : p.badgeText;
+    if (badgeText) {
+      const badge = createEl('span', 'badge', badgeText);
+      applyBadgeClasses(badge, p.inStock === false ? 'amber' : p.badgeStyle);
+      top.appendChild(badge);
+    }
+    body.appendChild(top);
+    body.appendChild(createEl('h3', 'product-title', p.name));
+    if (p.specLine) body.appendChild(createEl('p', 'product-spec-line', p.specLine));
+
+    const footer = createEl('div', 'product-footer');
+    const priceRow = createEl('div', 'price-row');
+    if (p.priceType === 'quote') {
+      priceRow.appendChild(createEl('span', 'product-price price-quote', 'DM / Call for Quote'));
+    } else {
+      priceRow.appendChild(createEl('span', 'product-price', formatINR(p.priceINR)));
+      if (p.mrpINR && p.mrpINR > p.priceINR) {
+        priceRow.appendChild(createEl('span', 'price-mrp', formatINR(p.mrpINR)));
+      }
+    }
+    footer.appendChild(priceRow);
+    footer.appendChild(createActionButtons(p));
+    body.appendChild(footer);
+    article.appendChild(body);
+    return article;
+  }
+
+  function buildCatalogCard(p, index) {
+    const article = createEl(
+      'article',
+      'catalog-card reveal visible' + (p.inStock === false ? ' is-out-of-stock' : '')
+    );
+    article.setAttribute('data-acc-category', p.category || 'controllers');
+    article.setAttribute('data-delay', String((index % 3) + 1));
+
+    const media = createEl('div', 'catalog-media');
+    const imgSrc = safeAssetSrc(p.image);
+    if (imgSrc) {
+      const img = document.createElement('img');
+      img.src = imgSrc;
+      img.alt = p.name;
+      img.loading = 'lazy';
+      if (p.darkBlend) img.classList.add('img-dark-blend');
+      media.appendChild(img);
+    }
+    article.appendChild(media);
+
+    const body = createEl('div', 'catalog-body');
+    const top = createEl('div', 'catalog-top');
+    top.appendChild(createEl('span', 'catalog-cat', p.brand || 'Accessory'));
+    const badgeText = p.inStock === false ? 'Out of Stock' : p.badgeText;
+    if (badgeText) {
+      const badge = createEl('span', 'badge', badgeText);
+      applyBadgeClasses(badge, p.inStock === false ? 'amber' : p.badgeStyle);
+      top.appendChild(badge);
+    }
+    body.appendChild(top);
+    body.appendChild(createEl('h3', 'catalog-title', p.name));
+    if (p.specLine) body.appendChild(createEl('p', 'catalog-sub', p.specLine));
+
+    const footer = createEl('div', 'catalog-footer');
+    const priceRow = createEl('div', 'price-row');
+    priceRow.appendChild(createEl('span', 'catalog-price', formatINR(p.priceINR)));
+    if (p.mrpINR && p.mrpINR > p.priceINR) {
+      priceRow.appendChild(createEl('span', 'price-mrp', formatINR(p.mrpINR)));
+    }
+    footer.appendChild(priceRow);
+    footer.appendChild(createActionButtons(p));
+    body.appendChild(footer);
+    article.appendChild(body);
+    return article;
+  }
+
+  function buildGameCard(p, index) {
+    const article = createEl(
+      'article',
+      'game-card reveal visible' + (p.inStock === false ? ' is-out-of-stock' : '')
+    );
+    article.setAttribute('data-delay', String((index % 3) + 1));
+
+    const art = createEl('div', 'game-card-art');
+    const imgSrc = safeAssetSrc(p.image);
+    if (imgSrc) {
+      const img = document.createElement('img');
+      img.className = 'game-art-img';
+      img.src = imgSrc;
+      img.alt = p.name;
+      img.loading = 'lazy';
+      art.appendChild(img);
+    } else if (p.photoClass) {
+      art.appendChild(createEl('div', 'game-art-photo ' + p.photoClass));
+    }
+    article.appendChild(art);
+
+    const info = createEl('div', 'game-card-info');
+    const basePlatform = p.brand || 'PS5 / Series X';
+    const platText =
+      p.inStock === false
+        ? basePlatform + ' • Out of Stock'
+        : p.badgeText
+        ? basePlatform + ' • ' + p.badgeText
+        : basePlatform;
+    info.appendChild(createEl('span', 'game-platform', platText));
+    info.appendChild(createEl('h3', 'game-card-title', p.name));
+
+    const bottom = createEl('div', 'game-card-bottom');
+    const priceRow = createEl('div', 'price-row');
+    priceRow.appendChild(createEl('span', 'game-card-price', formatINR(p.priceINR)));
+    if (p.mrpINR && p.mrpINR > p.priceINR) {
+      priceRow.appendChild(createEl('span', 'price-mrp', formatINR(p.mrpINR)));
+    }
+    bottom.appendChild(priceRow);
+    bottom.appendChild(createActionButtons(p));
+    info.appendChild(bottom);
+    article.appendChild(info);
+    return article;
+  }
+
+  const SPOTLIGHT_TAB_LABELS = {
+    ps5: 'PS5',
+    xbox: 'Xbox Series',
+    switch: 'Switch OLED',
+    'ps4-1tb': 'PS4 Slim',
+    'psp-3000': 'PSP 3000',
+  };
+
+  function rebuildSpotlightTabs(spotlights) {
+    if (!consoleTabsContainer) return;
+    consoleTabsContainer.replaceChildren();
+    spotlights.forEach((p) => {
+      const isSelected = p.id === activeConsoleKey;
+      const btn = createEl(
+        'button',
+        'console-tab' + (isSelected ? ' is-active' : ''),
+        SPOTLIGHT_TAB_LABELS[p.id] || p.minimalTag || p.brand || p.name
+      );
+      btn.type = 'button';
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+      btn.setAttribute('data-console', p.id);
+      consoleTabsContainer.appendChild(btn);
+    });
+  }
+
+  function updateFilterCounts(consoles, accessories) {
+    document.querySelectorAll('[data-hw-filter]').forEach((btn) => {
+      const key = btn.getAttribute('data-hw-filter');
+      const count =
+        key === 'all' ? consoles.length : consoles.filter((p) => p.category === key).length;
+      const badge = btn.querySelector('.filter-count');
+      if (badge) badge.textContent = String(count);
+    });
+    document.querySelectorAll('[data-acc-filter]').forEach((btn) => {
+      const key = btn.getAttribute('data-acc-filter');
+      const count =
+        key === 'all'
+          ? accessories.length
+          : accessories.filter((p) => p.category === key).length;
+      const badge = btn.querySelector('.filter-count');
+      if (badge) badge.textContent = String(count);
+    });
+  }
+
+  async function syncLiveCatalog() {
+    try {
+      const res = await fetch('/api/storefront', { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!data || !Array.isArray(data.products)) return;
+
+      const products = data.products;
+      const consoles = [];
+      const accessories = [];
+      const games = [];
+
+      Object.keys(STORE_CATALOG).forEach((k) => {
+        delete STORE_CATALOG[k];
+      });
+
+      products.forEach((p) => {
+        if (!p || !p.id) return;
+        if (p.priceType !== 'quote') {
+          STORE_CATALOG[p.id] = {
+            id: p.id,
+            name: p.name,
+            subtitle: p.specLine || p.brand || p.section,
+            priceINR: p.priceINR,
+            img: safeAssetSrc(p.image),
+            priceType: p.priceType,
+            inStock: p.inStock !== false,
+          };
+        }
+        if (p.section === 'consoles') consoles.push(p);
+        else if (p.section === 'accessories') accessories.push(p);
+        else if (p.section === 'games') games.push(p);
+      });
+
+      const spotlights = consoles.filter((p) => p.featuredSpotlight);
+      if (spotlights.length > 0 && !Object.isFrozen(CONSOLES_DATA)) {
+        Object.keys(CONSOLES_DATA).forEach((k) => {
+          delete CONSOLES_DATA[k];
+        });
+        spotlights.forEach((p) => {
+          const outOfStock = p.inStock === false;
+          const badgeStyle = outOfStock ? 'amber' : p.badgeStyle;
+          const tagClass =
+            badgeStyle === 'green'
+              ? 'badge badge-green'
+              : badgeStyle === 'save'
+              ? 'badge badge-save'
+              : badgeStyle === 'amber'
+              ? 'badge badge-amber'
+              : 'badge';
+          CONSOLES_DATA[p.id] = {
+            brand: p.brand || 'Console',
+            title: p.name,
+            tagClass,
+            tagText: outOfStock ? 'Out of Stock' : p.badgeText || 'In Stock',
+            desc: p.spotlightDesc || p.specLine || p.name,
+            priceLabel: p.priceType === 'quote' ? 'Store Quote' : 'Store Price',
+            price: p.priceType === 'quote' ? 'Call for Quote' : formatINR(p.priceINR),
+            mrp: p.mrpINR && p.mrpINR > p.priceINR ? formatINR(p.mrpINR) : '',
+            img: safeAssetSrc(p.image) || 'assets/ps5-showcase.jpg',
+            alt: p.name,
+            specs:
+              Array.isArray(p.spotlightSpecs) && p.spotlightSpecs.length > 0
+                ? p.spotlightSpecs
+                : [p.specLine || 'Verified Hardware', 'Adarsh Tested', 'Store Warranty'],
+            prompt: p.spotlightAskPrompt || `Tell me about ${p.name}`,
+            askLabel: 'Ask Assistant',
+            inStock: !outOfStock,
+          };
+        });
+        consoleOrder = spotlights.map((p) => p.id);
+        if (!consoleOrder.includes(activeConsoleKey)) {
+          activeConsoleKey = consoleOrder[0];
+        }
+        rebuildSpotlightTabs(spotlights);
+        selectConsole(activeConsoleKey, true, true);
+      }
+
+      if (consoleGridEl) {
+        const frag = document.createDocumentFragment();
+        consoles.forEach((p, idx) => frag.appendChild(buildProductCard(p, idx)));
+        consoleGridEl.replaceChildren(frag);
+      }
+
+      if (accessoriesGridEl) {
+        const frag = document.createDocumentFragment();
+        accessories.forEach((p, idx) => frag.appendChild(buildCatalogCard(p, idx)));
+        accessoriesGridEl.replaceChildren(frag);
+      }
+
+      if (gamesGridEl) {
+        const frag = document.createDocumentFragment();
+        games.forEach((p, idx) => frag.appendChild(buildGameCard(p, idx)));
+        gamesGridEl.replaceChildren(frag);
+      }
+
+      updateFilterCounts(consoles, accessories);
+
+      const activeHw =
+        document.querySelector('[data-hw-filter].is-active')?.getAttribute('data-hw-filter') ||
+        'all';
+      applyCategoryFilterValue('data-hw-filter', '#consoleGrid .product-card', 'data-hw-category', activeHw);
+
+      const activeAcc =
+        document.querySelector('[data-acc-filter].is-active')?.getAttribute('data-acc-filter') ||
+        'all';
+      applyCategoryFilterValue(
+        'data-acc-filter',
+        '#accessoriesGrid .catalog-card',
+        'data-acc-category',
+        activeAcc
+      );
+
+      cart = loadSavedCart().filter(
+        (entry) => STORE_CATALOG[entry.id] && STORE_CATALOG[entry.id].inStock !== false
+      );
+      renderCart();
+    } catch (_err) {
+      // Keep static fallback HTML if live catalog endpoint is unavailable.
+    }
+  }
+
   renderCart();
+  if (window.location.protocol !== 'file:') {
+    syncLiveCatalog();
+  }
 })();

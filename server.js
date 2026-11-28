@@ -4,6 +4,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { DEFAULT_PRODUCTS, createCatalogStore } = require('./catalog-store');
 
 const ROOT_DIR = __dirname;
 const ASSETS_DIR = path.join(ROOT_DIR, 'assets');
@@ -22,8 +23,12 @@ const GEMINI_FALLBACK_MODELS = parseFallbackModels(
 );
 const RAZORPAY_KEY_ID = (process.env.RAZORPAY_KEY_ID || '').trim();
 const RAZORPAY_KEY_SECRET = (process.env.RAZORPAY_KEY_SECRET || '').trim();
+const ADMIN_PASSWORD = (process.env.ADMIN_PASSWORD || '').trim();
+const ADMIN_SESSION_SECRET = (process.env.ADMIN_SESSION_SECRET || '').trim() || crypto.randomBytes(32).toString('hex');
 
 const MAX_BODY_BYTES = 16 * 1024;
+const MAX_ADMIN_BODY_BYTES = 64 * 1024;
+const MAX_UPLOAD_BODY_BYTES = 3 * 1024 * 1024;
 const MAX_MESSAGE_LEN = 500;
 const MAX_HISTORY_ITEMS = 10;
 const MAX_HISTORY_TEXT_LEN = 1000;
@@ -31,32 +36,25 @@ const UPSTREAM_TIMEOUT_MS = 10_000;
 const RETRYABLE_UPSTREAM_STATUSES = new Set([404, 429, 503]);
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX_REQUESTS = 15;
+const ADMIN_LOGIN_WINDOW_MS = 15 * 60_000;
+const ADMIN_LOGIN_MAX_ATTEMPTS = 8;
+const ADMIN_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
+const ADMIN_COOKIE_NAME = 'avg_admin_session';
 const MAX_RATE_LIMIT_IPS = 5000;
 const ORDER_TTL_MS = 30 * 60 * 1000;
 const MAX_PENDING_ORDERS = 2000;
 
-/** Server-owned product catalog — authoritative source for all order totals. */
-const CATALOG = Object.freeze({
-  ps5: { id: 'ps5', name: 'PS5 Standard Edition', category: 'Console', priceINR: 49990 },
-  xbox: { id: 'xbox', name: 'Xbox Series X', category: 'Console', priceINR: 49990 },
-  switch: { id: 'switch', name: 'Switch OLED', category: 'Console', priceINR: 27499 },
-  'ps4-1tb': { id: 'ps4-1tb', name: 'PlayStation 4 (1TB Refurbished)', category: 'Console', priceINR: 20500 },
-  'psp-3000': { id: 'psp-3000', name: 'PSP 3000 (60+ Games)', category: 'Handheld', priceINR: 8599 },
-  'psp-2000': { id: 'psp-2000', name: 'PSP 2000 (60+ Games)', category: 'Handheld', priceINR: 7490 },
-  'psp-street': { id: 'psp-street', name: 'PSP Street (60+ Games)', category: 'Handheld', priceINR: 6700 },
-  'xbox-wireless-ctrl': { id: 'xbox-wireless-ctrl', name: 'Xbox Wireless Controller', category: 'Accessory', priceINR: 5650 },
-  'xbox360-wireless-ctrl': { id: 'xbox360-wireless-ctrl', name: 'Xbox 360 Wireless Controller', category: 'Accessory', priceINR: 1750 },
-  'mario-light': { id: 'mario-light', name: 'Mario Light', category: 'Accessory', priceINR: 1690 },
-  '8bit-retro': { id: '8bit-retro', name: '8-Bit Games Retro System', category: 'Accessory', priceINR: 1250 },
-  'xbox360-wired-ctrl': { id: 'xbox360-wired-ctrl', name: 'Xbox 360 Wired Controller', category: 'Accessory', priceINR: 890 },
-  'psp-battery': { id: 'psp-battery', name: 'PSP Battery (2000 / 3000)', category: 'Accessory', priceINR: 750 },
-  'ps2-wireless-ctrl': { id: 'ps2-wireless-ctrl', name: 'PS2 Play X Wireless Controller', category: 'Accessory', priceINR: 690 },
-  'ps2-wired-ctrl': { id: 'ps2-wired-ctrl', name: 'PS2 Controller', category: 'Accessory', priceINR: 350 },
-  'elden-ring': { id: 'elden-ring', name: 'Elden Ring', category: 'Game', priceINR: 3499 },
-  'spider-man-2': { id: 'spider-man-2', name: 'Spider-Man 2', category: 'Game', priceINR: 4999 },
-  'zelda-totk': { id: 'zelda-totk', name: 'Zelda: Tears of the Kingdom', category: 'Game', priceINR: 4299 },
-  'forza-horizon-5': { id: 'forza-horizon-5', name: 'Forza Horizon 5', category: 'Game', priceINR: 3999 }
-});
+const catalogStore = createCatalogStore(ROOT_DIR);
+
+/** Default catalog snapshot preserved for compatibility checks. */
+const CATALOG = Object.freeze(
+  DEFAULT_PRODUCTS.reduce((acc, item) => {
+    if (item.priceType === 'fixed' && item.priceINR > 0) {
+      acc[item.id] = { id: item.id, name: item.name, category: item.section, priceINR: item.priceINR };
+    }
+    return acc;
+  }, {})
+);
 
 const SYSTEM_PROMPT = `You are the friendly and knowledgeable AI assistant for "Adarsh Video Games", a legendary Indian video game store established in 1986.
 
@@ -114,6 +112,10 @@ const STATIC_ALLOWLIST = new Map([
   ['/index.html', 'index.html'],
   ['/styles.css', 'styles.css'],
   ['/app.js', 'app.js'],
+  ['/admin', 'admin.html'],
+  ['/admin.html', 'admin.html'],
+  ['/admin.css', 'admin.css'],
+  ['/admin.js', 'admin.js'],
   ['/hero-video.mp4', 'hero-video.mp4']
 ]);
 
@@ -244,9 +246,9 @@ function getClientIp(req) {
 }
 
 /** Check IP sliding-window rate limit. */
-function checkRateLimit(clientIp) {
+function checkRateLimit(clientIp, maxRequests = RATE_LIMIT_MAX_REQUESTS, windowMs = RATE_LIMIT_WINDOW_MS) {
   const now = Date.now();
-  const windowStart = now - RATE_LIMIT_WINDOW_MS;
+  const windowStart = now - windowMs;
 
   if (rateLimitStore.size > MAX_RATE_LIMIT_IPS) {
     for (const [ip, timestamps] of rateLimitStore.entries()) {
@@ -260,9 +262,9 @@ function checkRateLimit(clientIp) {
   }
 
   const recent = (rateLimitStore.get(clientIp) || []).filter((ts) => ts > windowStart);
-  if (recent.length >= RATE_LIMIT_MAX_REQUESTS) {
+  if (recent.length >= maxRequests) {
     rateLimitStore.set(clientIp, recent);
-    const retryAfterSec = Math.max(1, Math.ceil((recent[0] + RATE_LIMIT_WINDOW_MS - now) / 1000));
+    const retryAfterSec = Math.max(1, Math.ceil((recent[0] + windowMs - now) / 1000));
     return { allowed: false, retryAfterSec };
   }
 
@@ -303,7 +305,7 @@ function isSameOriginApiRequest(req) {
   return true;
 }
 
-function readJsonBody(req) {
+function readJsonBody(req, maxBytes = MAX_BODY_BYTES) {
   return new Promise((resolve, reject) => {
     let totalBytes = 0;
     const chunks = [];
@@ -312,7 +314,7 @@ function readJsonBody(req) {
     req.on('data', (chunk) => {
       if (settled) return;
       totalBytes += chunk.length;
-      if (totalBytes > MAX_BODY_BYTES) {
+      if (totalBytes > maxBytes) {
         settled = true;
         req.pause();
         const err = new Error('Payload too large');
@@ -408,7 +410,7 @@ async function requestGeminiModel(model, contents) {
         'x-goog-api-key': GEMINI_API_KEY
       },
       body: JSON.stringify({
-        system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
+        system_instruction: { parts: [{ text: SYSTEM_PROMPT + catalogStore.buildDynamicCatalogPrompt() }] },
         contents,
         generationConfig: {
           temperature: 0.7,
@@ -671,14 +673,17 @@ function validateCheckoutOrderPayload(body) {
   const mergedQuantities = new Map();
   let totalQty = 0;
 
+  const resolvedProducts = new Map();
   for (const entry of body.items) {
     if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
       return { error: 'Invalid cart item format.' };
     }
     const id = typeof entry.id === 'string' ? entry.id.trim() : '';
-    if (!Object.prototype.hasOwnProperty.call(CATALOG, id)) {
-      return { error: 'Unknown product selected.' };
+    const product = catalogStore.getCheckoutItem(id);
+    if (!product) {
+      return { error: 'One or more selected products are currently unavailable or out of stock.' };
     }
+    resolvedProducts.set(id, product);
     const qty = entry.qty;
     if (!Number.isInteger(qty) || qty < 1 || qty > 5) {
       return { error: 'Quantity per item must be between 1 and 5.' };
@@ -726,7 +731,7 @@ function validateCheckoutOrderPayload(body) {
   const resolvedItems = [];
   let totalINR = 0;
   for (const [id, qty] of mergedQuantities.entries()) {
-    const product = CATALOG[id];
+    const product = resolvedProducts.get(id);
     const lineINR = product.priceINR * qty;
     totalINR += lineINR;
     resolvedItems.push({
@@ -989,6 +994,258 @@ async function handleVerifyPaymentApi(req, res) {
   });
 }
 
+function isAdminConfigured() {
+  return ADMIN_PASSWORD.length >= 6 && ADMIN_PASSWORD !== 'your_admin_passcode_here';
+}
+
+function sha256Digest(value) {
+  return crypto.createHash('sha256').update(String(value || ''), 'utf8').digest();
+}
+
+function verifyAdminPassword(candidate) {
+  if (!isAdminConfigured() || typeof candidate !== 'string' || !candidate) return false;
+  return crypto.timingSafeEqual(sha256Digest(candidate), sha256Digest(ADMIN_PASSWORD));
+}
+
+function createAdminSessionToken() {
+  const payload = Buffer.from(JSON.stringify({
+    exp: Date.now() + ADMIN_SESSION_TTL_MS,
+    nonce: crypto.randomBytes(8).toString('hex')
+  }), 'utf8').toString('base64url');
+  const sig = crypto.createHmac('sha256', ADMIN_SESSION_SECRET).update(payload).digest('hex');
+  return `${payload}.${sig}`;
+}
+
+const revokedAdminTokens = new Map();
+
+function revokeAdminSessionToken(token) {
+  if (typeof token !== 'string' || !token) return;
+  const now = Date.now();
+  if (revokedAdminTokens.size > 2000) {
+    for (const [k, exp] of revokedAdminTokens.entries()) {
+      if (exp <= now) revokedAdminTokens.delete(k);
+    }
+    if (revokedAdminTokens.size > 2000) revokedAdminTokens.clear();
+  }
+  revokedAdminTokens.set(token, now + ADMIN_SESSION_TTL_MS);
+}
+
+function verifyAdminSessionToken(token) {
+  if (typeof token !== 'string' || !token.includes('.')) return false;
+  if (revokedAdminTokens.has(token)) return false;
+  const parts = token.split('.');
+  if (parts.length !== 2) return false;
+  const [payloadB64, sigHex] = parts;
+  if (!payloadB64 || !/^[a-f0-9]{64}$/i.test(sigHex)) return false;
+
+  const expectedHex = crypto.createHmac('sha256', ADMIN_SESSION_SECRET).update(payloadB64).digest('hex');
+  const a = Buffer.from(expectedHex, 'utf8');
+  const b = Buffer.from(sigHex.toLowerCase(), 'utf8');
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false;
+
+  try {
+    const parsed = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8'));
+    return parsed && typeof parsed.exp === 'number' && parsed.exp > Date.now();
+  } catch {
+    return false;
+  }
+}
+
+function parseCookies(req) {
+  const raw = String(req.headers.cookie || '');
+  const out = {};
+  for (const part of raw.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx <= 0) continue;
+    const key = part.slice(0, idx).trim();
+    const val = part.slice(idx + 1).trim();
+    if (key) out[key] = val;
+  }
+  return out;
+}
+
+function buildAdminCookie(req, token, clear = false) {
+  const isHttps = Boolean(req.socket.encrypted) ||
+    (TRUST_PROXY && String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https');
+  const attrs = [
+    `${ADMIN_COOKIE_NAME}=${clear ? '' : token}`,
+    'HttpOnly',
+    'SameSite=Strict',
+    'Path=/',
+    clear ? 'Max-Age=0' : `Max-Age=${Math.floor(ADMIN_SESSION_TTL_MS / 1000)}`
+  ];
+  if (isHttps) attrs.push('Secure');
+  return attrs.join('; ');
+}
+
+function isAdminAuthenticated(req) {
+  if (!isAdminConfigured()) return false;
+  const cookies = parseCookies(req);
+  return verifyAdminSessionToken(cookies[ADMIN_COOKIE_NAME]);
+}
+
+async function readApiJsonOrRespond(req, res, maxBytes = MAX_BODY_BYTES) {
+  const contentType = String(req.headers['content-type'] || '').toLowerCase();
+  if (!contentType.startsWith('application/json')) {
+    sendJson(res, 415, { error: 'Content-Type must be application/json.' });
+    return null;
+  }
+  try {
+    return await readJsonBody(req, maxBytes);
+  } catch (err) {
+    const isTooLarge = err.statusCode === 413;
+    if (isTooLarge) res.once('finish', () => req.destroy());
+    sendJson(
+      res,
+      err.statusCode || 400,
+      { error: err.message || 'Invalid request.' },
+      isTooLarge ? { Connection: 'close' } : {}
+    );
+    return null;
+  }
+}
+
+function requireAdminAuth(req, res) {
+  if (!isSameOriginApiRequest(req)) {
+    sendJson(res, 403, { error: 'Forbidden origin.' });
+    return false;
+  }
+  if (!isAdminConfigured()) {
+    sendJson(res, 503, { error: 'Store Manager password is not configured on the server.' });
+    return false;
+  }
+  if (!isAdminAuthenticated(req)) {
+    sendJson(res, 401, { error: 'Please sign in to Store Manager.' });
+    return false;
+  }
+  return true;
+}
+
+function handleStorefrontApi(req, res) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    return sendJson(res, 405, { error: 'Method not allowed.' }, { Allow: 'GET, HEAD' });
+  }
+  return sendJson(res, 200, catalogStore.getPublicStorefront());
+}
+
+function handleAdminSessionApi(req, res) {
+  if (req.method !== 'GET') {
+    return sendJson(res, 405, { error: 'Method not allowed.' }, { Allow: 'GET' });
+  }
+  return sendJson(res, 200, {
+    configured: isAdminConfigured(),
+    authenticated: isAdminAuthenticated(req)
+  });
+}
+
+async function handleAdminLoginApi(req, res) {
+  if (req.method !== 'POST') {
+    return sendJson(res, 405, { error: 'Method not allowed.' }, { Allow: 'POST' });
+  }
+  if (!isSameOriginApiRequest(req)) {
+    return sendJson(res, 403, { error: 'Forbidden origin.' });
+  }
+  if (!isAdminConfigured()) {
+    return sendJson(res, 503, { error: 'ADMIN_PASSWORD is not configured on the server.' });
+  }
+
+  const rate = checkRateLimit(getClientIp(req) + ':adminlogin', ADMIN_LOGIN_MAX_ATTEMPTS, ADMIN_LOGIN_WINDOW_MS);
+  if (!rate.allowed) {
+    return sendJson(
+      res,
+      429,
+      { error: 'Too many failed sign-in attempts. Wait 15 minutes and try again.' },
+      { 'Retry-After': String(rate.retryAfterSec) }
+    );
+  }
+
+  const body = await readApiJsonOrRespond(req, res);
+  if (!body) return;
+
+  if (!verifyAdminPassword(body.password)) {
+    return sendJson(res, 401, { error: 'Incorrect store passcode.' });
+  }
+
+  const token = createAdminSessionToken();
+  return sendJson(res, 200, { authenticated: true }, { 'Set-Cookie': buildAdminCookie(req, token, false) });
+}
+
+function handleAdminLogoutApi(req, res) {
+  if (req.method !== 'POST') {
+    return sendJson(res, 405, { error: 'Method not allowed.' }, { Allow: 'POST' });
+  }
+  if (!isSameOriginApiRequest(req)) {
+    return sendJson(res, 403, { error: 'Forbidden origin.' });
+  }
+  const cookies = parseCookies(req);
+  if (cookies[ADMIN_COOKIE_NAME]) {
+    revokeAdminSessionToken(cookies[ADMIN_COOKIE_NAME]);
+  }
+  return sendJson(res, 200, { authenticated: false }, { 'Set-Cookie': buildAdminCookie(req, '', true) });
+}
+
+function handleAdminCatalogApi(req, res) {
+  if (req.method !== 'GET') {
+    return sendJson(res, 405, { error: 'Method not allowed.' }, { Allow: 'GET' });
+  }
+  if (!requireAdminAuth(req, res)) return;
+  return sendJson(res, 200, {
+    updatedAt: catalogStore.getUpdatedAt(),
+    products: catalogStore.getAllProducts(),
+    assets: catalogStore.listAssetImages()
+  });
+}
+
+async function handleAdminProductApi(req, res) {
+  if (req.method === 'DELETE') {
+    if (!requireAdminAuth(req, res)) return;
+    const body = await readApiJsonOrRespond(req, res);
+    if (!body) return;
+    const result = catalogStore.deleteProduct(body.id);
+    if (result.error) return sendJson(res, 400, { error: result.error });
+    return sendJson(res, 200, result);
+  }
+  if (req.method !== 'POST') {
+    return sendJson(res, 405, { error: 'Method not allowed.' }, { Allow: 'POST, DELETE' });
+  }
+  if (!requireAdminAuth(req, res)) return;
+
+  const body = await readApiJsonOrRespond(req, res, MAX_ADMIN_BODY_BYTES);
+  if (!body) return;
+  const result = catalogStore.upsertProduct(body);
+  if (result.error) return sendJson(res, 400, { error: result.error });
+  return sendJson(res, 200, result);
+}
+
+async function handleAdminImportApi(req, res) {
+  if (req.method !== 'POST') {
+    return sendJson(res, 405, { error: 'Method not allowed.' }, { Allow: 'POST' });
+  }
+  if (!requireAdminAuth(req, res)) return;
+
+  const body = await readApiJsonOrRespond(req, res, MAX_ADMIN_BODY_BYTES * 2);
+  if (!body) return;
+  if (body.reset === true) {
+    return sendJson(res, 200, catalogStore.resetToDefaults());
+  }
+  const result = catalogStore.importProducts(body.products);
+  if (result.error) return sendJson(res, 400, { error: result.error });
+  return sendJson(res, 200, result);
+}
+
+async function handleAdminUploadImageApi(req, res) {
+  if (req.method !== 'POST') {
+    return sendJson(res, 405, { error: 'Method not allowed.' }, { Allow: 'POST' });
+  }
+  if (!requireAdminAuth(req, res)) return;
+
+  const body = await readApiJsonOrRespond(req, res, MAX_UPLOAD_BODY_BYTES);
+  if (!body) return;
+  const result = catalogStore.saveUploadedImage(body.filename, body.data);
+  if (result.error) return sendJson(res, 400, { error: result.error });
+  return sendJson(res, 200, result);
+}
+
 const server = http.createServer(async (req, res) => {
   const rawUrl = req.url || '/';
   if (rawUrl.includes('\0') || rawUrl.includes('\\')) {
@@ -1012,6 +1269,30 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 405, { error: 'Method not allowed.' }, { Allow: 'GET, HEAD' });
     }
     return sendJson(res, 200, { ok: true });
+  }
+  if (pathname === '/api/storefront') {
+    return handleStorefrontApi(req, res);
+  }
+  if (pathname === '/api/admin/session') {
+    return handleAdminSessionApi(req, res);
+  }
+  if (pathname === '/api/admin/login') {
+    return handleAdminLoginApi(req, res);
+  }
+  if (pathname === '/api/admin/logout') {
+    return handleAdminLogoutApi(req, res);
+  }
+  if (pathname === '/api/admin/catalog') {
+    return handleAdminCatalogApi(req, res);
+  }
+  if (pathname === '/api/admin/product') {
+    return handleAdminProductApi(req, res);
+  }
+  if (pathname === '/api/admin/import') {
+    return handleAdminImportApi(req, res);
+  }
+  if (pathname === '/api/admin/upload-image') {
+    return handleAdminUploadImageApi(req, res);
   }
   if (pathname === '/api/chat') {
     return handleChatApi(req, res);
@@ -1041,6 +1322,7 @@ if (require.main === module) {
 module.exports = {
   server,
   CATALOG,
+  catalogStore,
   pendingOrders,
   validateChatPayload,
   validateCheckoutOrderPayload,
