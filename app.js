@@ -6,11 +6,11 @@
 
   /* ---- Navbar scroll state ---- */
   const nav = document.getElementById('nav');
-  if (nav) {
-    window.addEventListener('scroll', () => {
-      nav.classList.toggle('scrolled', window.scrollY > 40);
-    }, { passive: true });
+  function updateScrollState() {
+    if (nav) nav.classList.toggle('scrolled', window.scrollY > 40);
   }
+  window.addEventListener('scroll', updateScrollState, { passive: true });
+  updateScrollState();
 
   /* ---- Mobile menu ---- */
   const toggle = document.getElementById('navToggle');
@@ -190,7 +190,7 @@
 
     function startSlideshow() {
       if (slideTimer === null) {
-        slideTimer = setInterval(advanceSlide, 5000);
+        slideTimer = setInterval(advanceSlide, 3800);
       }
     }
 
@@ -211,79 +211,187 @@
     });
   }
 
-  /* ---- Consoles Interactive Hardware Spotlight & 3D Tilt ---- */
+  /* ---- Active Navbar Section Highlighting ---- */
+  const navAnchorEls = Array.from(document.querySelectorAll('.nav-links a[href^="#"]'));
+  if (navAnchorEls.length && 'IntersectionObserver' in window) {
+    const sectionMap = new Map();
+    navAnchorEls.forEach((a) => {
+      const id = (a.getAttribute('href') || '').slice(1);
+      const sec = id ? document.getElementById(id) : null;
+      if (sec) sectionMap.set(sec, a);
+    });
+
+    const navObs = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const activeLink = sectionMap.get(entry.target);
+        if (!activeLink) return;
+        navAnchorEls.forEach((link) => link.classList.toggle('is-active-nav', link === activeLink));
+      });
+    }, { rootMargin: '-35% 0px -55% 0px', threshold: 0 });
+
+    sectionMap.forEach((_, sec) => navObs.observe(sec));
+  }
+
+  /* ---- Consoles Interactive Hardware Spotlight ---- */
   const CONSOLES_DATA = {
     ps5: {
       brand: 'PlayStation',
       tagText: 'Popular',
-      tagClass: 'tag tag-hot',
+      tagClass: 'badge badge-amber',
       title: 'PS5 Standard Edition',
-      desc: '4K gaming up to 120fps, DualSense adaptive trigger haptics, and ultra-fast NVMe SSD loading. Tested in-store with personal setup support.',
+      desc: '4K gaming up to 120fps, DualSense adaptive trigger haptics, and ultra-fast NVMe SSD loading.',
+      priceLabel: 'Store Price',
       price: '₹49,990',
+      mrp: '',
       img: 'assets/ps5-showcase.jpg',
       alt: 'PlayStation 5 Standard Edition with DualSense controller',
-      askLabel: 'Ask AI about PS5',
-      prompt: 'Tell me about the PS5 Standard Edition price, key specs, and setup warranty at Adarsh Video Games.',
+      askLabel: 'Ask Assistant',
+      prompt: 'Tell me about the PS5 Standard Edition price, key specs, and setup support at Adarsh Video Games.',
       specs: [
         ['Output', '4K · 120Hz HDR'],
         ['Storage', '825GB Ultra-Fast SSD'],
         ['Controller', 'DualSense Haptics'],
-        ['In-Store Perk', 'Tested & Setup Ready']
+        ['Dispatch', 'Pan-India · 3–8 Days']
       ]
     },
     xbox: {
       brand: 'Xbox',
-      tagText: 'In stock',
-      tagClass: 'tag tag-stock',
+      tagText: 'In Stock',
+      tagClass: 'badge badge-green',
       title: 'Xbox Series X',
-      desc: '12 teraflops of raw RDNA 2 graphics power, Quick Resume across multiple titles, and seamless 4-generation backward compatibility.',
+      desc: '12 teraflops of RDNA 2 graphics power, Quick Resume, and 4-generation backward compatibility.',
+      priceLabel: 'Store Price',
       price: '₹49,990',
+      mrp: '',
       img: 'assets/xbox-showcase.jpg',
       alt: 'Xbox Series X console with wireless controller',
-      askLabel: 'Ask AI about Xbox',
+      askLabel: 'Ask Assistant',
       prompt: 'Tell me about the Xbox Series X price, specs, and backward compatibility at Adarsh Video Games.',
       specs: [
         ['Graphics', '12 TFLOPS RDNA 2'],
         ['Storage', '1TB Custom NVMe'],
         ['Feature', 'Quick Resume'],
-        ['In-Store Perk', 'Tested & Setup Ready']
+        ['Dispatch', 'Pan-India · 3–8 Days']
       ]
     },
     switch: {
       brand: 'Nintendo',
-      tagText: 'New',
-      tagClass: 'tag tag-new',
+      tagText: 'In Stock',
+      tagClass: 'badge badge-green',
       title: 'Switch OLED',
-      desc: 'Vibrant 7-inch OLED screen with deep contrast, wide adjustable stand, wired LAN dock, and 64GB storage for home or portable play.',
+      desc: '7-inch OLED screen with wide adjustable stand, wired LAN dock, and 64GB internal storage.',
+      priceLabel: 'Store Price',
       price: '₹27,499',
+      mrp: '',
       img: 'assets/switch-showcase.jpg',
       alt: 'Nintendo Switch OLED handheld console',
-      askLabel: 'Ask AI about Switch',
+      askLabel: 'Ask Assistant',
       prompt: 'Tell me about the Nintendo Switch OLED price, screen, and best starter games at Adarsh Video Games.',
       specs: [
         ['Display', '7-inch Vivid OLED'],
         ['Storage', '64GB Internal'],
         ['Modes', 'TV · Tabletop · Handheld'],
-        ['In-Store Perk', 'Tested & Setup Ready']
+        ['Dispatch', 'Pan-India · 3–8 Days']
+      ]
+    },
+    'ps4-1tb': {
+      brand: 'PlayStation · Refurbished',
+      tagText: 'Save ₹3,000',
+      tagClass: 'badge badge-save',
+      title: 'PlayStation 4 (1TB)',
+      desc: 'Non-jailbreak refurbished 1TB console, bench-tested in Jammu for thermals, disc drive, and PSN play. (+₹220 shipping)',
+      priceLabel: 'Refurbished Price',
+      price: '₹20,500',
+      mrp: '₹23,500',
+      img: 'assets/ps4-showcase.jpg',
+      alt: 'PlayStation 4 1TB Refurbished with DualShock 4',
+      askLabel: 'Ask Assistant',
+      prompt: 'Tell me about the refurbished PlayStation 4 1TB non-jailbreak console condition, price, and shipping.',
+      specs: [
+        ['Storage', '1TB Internal HDD'],
+        ['Firmware', 'Official Non-Jailbreak'],
+        ['Condition', 'Refurbished · Tested'],
+        ['Shipping', '+₹220 · 3–8 Days']
+      ]
+    },
+    'psp-3000': {
+      brand: 'Sony Handheld',
+      tagText: 'Save ₹1,901',
+      tagClass: 'badge badge-save',
+      title: 'PSP 3000 Bundle',
+      desc: 'Pre-owned PSP 3000 with 32GB SanDisk SD card loaded with 60+ classics, charger, jack, and box. (+₹220 shipping)',
+      priceLabel: 'Bundle Price',
+      price: '₹8,599',
+      mrp: '₹10,500',
+      img: 'assets/psp-showcase.jpg',
+      alt: 'PSP 3000 Handheld pre-loaded with 60+ games',
+      askLabel: 'Ask Assistant',
+      prompt: 'What comes inside the PSP 3000 bundle at Adarsh Video Games and what games are pre-loaded?',
+      specs: [
+        ['Library', '60+ Pre-Loaded Games'],
+        ['Storage', '32GB SanDisk SD Card'],
+        ['Included', 'Charger · Jack · Box'],
+        ['Shipping', '+₹220 · 3–8 Days']
+      ]
+    },
+    'psp-2000': {
+      brand: 'Sony Handheld',
+      tagText: 'Save ₹2,310',
+      tagClass: 'badge badge-save',
+      title: 'PSP 2000 Bundle',
+      desc: 'Slim PSP 2000 pre-owned bundle with 32GB SanDisk SD card (60+ classics), charger, jack, and box. (+₹150 shipping)',
+      priceLabel: 'Bundle Price',
+      price: '₹7,490',
+      mrp: '₹9,800',
+      img: 'assets/psp-showcase.jpg',
+      alt: 'PSP 2000 Handheld pre-loaded with 60+ games',
+      askLabel: 'Ask Assistant',
+      prompt: 'Tell me about the PSP 2000 bundle price and included accessories.',
+      specs: [
+        ['Library', '60+ Pre-Loaded Games'],
+        ['Storage', '32GB SanDisk SD Card'],
+        ['Included', 'Charger · Jack · Box'],
+        ['Shipping', '+₹150 · 3–8 Days']
+      ]
+    },
+    'psp-street': {
+      brand: 'Sony Handheld',
+      tagText: 'Save ₹2,200',
+      tagClass: 'badge badge-save',
+      title: 'PSP Street Bundle',
+      desc: 'Matte-black PSP Street bundle with 32GB SanDisk SD card (60+ classics), charger, jack, and box. (+₹190 shipping)',
+      priceLabel: 'Bundle Price',
+      price: '₹6,700',
+      mrp: '₹8,900',
+      img: 'assets/psp-showcase.jpg',
+      alt: 'PSP Street Handheld pre-loaded with 60+ games',
+      askLabel: 'Ask Assistant',
+      prompt: 'Tell me about the PSP Street bundle price and pre-loaded games.',
+      specs: [
+        ['Library', '60+ Pre-Loaded Games'],
+        ['Storage', '32GB SanDisk SD Card'],
+        ['Included', 'Charger · Jack · Box'],
+        ['Shipping', '+₹190 · 3–8 Days']
       ]
     }
   };
 
   const spotlightEl = document.getElementById('consoleSpotlight');
-  const spotlightStage = document.getElementById('spotlightStage');
-  const spotlightMediaWrap = document.getElementById('spotlightMediaWrap');
   const spotlightImg = document.getElementById('spotlightImg');
   const spotlightBrand = document.getElementById('spotlightBrand');
   const spotlightTag = document.getElementById('spotlightTag');
   const spotlightTitle = document.getElementById('spotlightTitle');
   const spotlightDesc = document.getElementById('spotlightDesc');
   const spotlightSpecs = document.getElementById('spotlightSpecs');
+  const spotlightPriceLabel = document.getElementById('spotlightPriceLabel');
   const spotlightPrice = document.getElementById('spotlightPrice');
+  const spotlightMrp = document.getElementById('spotlightMrp');
   const spotlightAskBtn = document.getElementById('spotlightAskBtn');
   const consoleTabs = document.querySelectorAll('[data-console-tab]');
-  const consoleCards = document.querySelectorAll('.console-card[data-console]');
+  const consoleCards = document.querySelectorAll('.product-card[data-console]');
 
-  const consoleOrder = ['ps5', 'xbox', 'switch'];
+  const consoleOrder = ['ps5', 'xbox', 'switch', 'ps4-1tb', 'psp-3000'];
   let activeConsoleKey = 'ps5';
   let switchTimer = null;
   let autoCycleTimer = null;
@@ -305,40 +413,35 @@
     });
   }
 
-  function setSpotlightBrand(brandText) {
-    if (!spotlightBrand) return;
-    spotlightBrand.replaceChildren();
-    const dot = document.createElement('span');
-    dot.className = 'spotlight-live-dot';
-    dot.setAttribute('aria-hidden', 'true');
-    spotlightBrand.append(dot, document.createTextNode(' ' + brandText));
-  }
-
   function applySpotlightContent(key) {
     const item = CONSOLES_DATA[key];
     if (!item || !spotlightEl) return;
-
-    spotlightEl.classList.remove('console-spotlight--ps5', 'console-spotlight--xbox', 'console-spotlight--switch');
-    spotlightEl.classList.add(`console-spotlight--${key}`);
 
     if (spotlightImg) {
       spotlightImg.setAttribute('src', item.img);
       spotlightImg.setAttribute('alt', item.alt);
     }
-    setSpotlightBrand(item.brand);
+    if (spotlightBrand) spotlightBrand.textContent = item.brand;
     if (spotlightTag) {
       spotlightTag.className = item.tagClass;
       spotlightTag.textContent = item.tagText;
     }
     if (spotlightTitle) spotlightTitle.textContent = item.title;
     if (spotlightDesc) spotlightDesc.textContent = item.desc;
+    if (spotlightPriceLabel) spotlightPriceLabel.textContent = item.priceLabel || 'Store Price';
     if (spotlightPrice) spotlightPrice.textContent = item.price;
+    if (spotlightMrp) {
+      if (item.mrp) {
+        spotlightMrp.textContent = item.mrp;
+        spotlightMrp.classList.remove('is-hidden');
+      } else {
+        spotlightMrp.textContent = '';
+        spotlightMrp.classList.add('is-hidden');
+      }
+    }
     if (spotlightAskBtn) {
       spotlightAskBtn.setAttribute('data-ask-console', key);
-      const svg = spotlightAskBtn.querySelector('svg');
-      const nodes = [document.createTextNode(item.askLabel + ' ')];
-      if (svg) nodes.push(svg);
-      spotlightAskBtn.replaceChildren(...nodes);
+      spotlightAskBtn.textContent = item.askLabel || 'Ask Assistant';
     }
     const spotlightBuyBtn = document.getElementById('spotlightBuyBtn');
     const spotlightAddBtn = document.getElementById('spotlightAddBtn');
@@ -346,6 +449,36 @@
     if (spotlightAddBtn) spotlightAddBtn.setAttribute('data-add-cart', key);
     renderSpotlightSpecs(item.specs);
   }
+
+  /* ---- Hardware & Accessories Category Filters ---- */
+  function setupCategoryFilter(pillAttr, cardSelector, categoryAttr) {
+    const pills = document.querySelectorAll(`[${pillAttr}]`);
+    const cards = document.querySelectorAll(cardSelector);
+    if (!pills.length || !cards.length) return;
+
+    pills.forEach((pill) => {
+      pill.addEventListener('click', () => {
+        const filterVal = pill.getAttribute(pillAttr) || 'all';
+        pills.forEach((p) => p.classList.toggle('is-active', p === pill));
+
+        cards.forEach((card) => {
+          const cat = card.getAttribute(categoryAttr);
+          const show = filterVal === 'all' || cat === filterVal;
+          card.classList.toggle('is-filtered-out', !show);
+          if (show) {
+            card.classList.add('visible');
+            card.classList.remove('is-filter-entering');
+            if (!prefersReducedMotion) {
+              requestAnimationFrame(() => card.classList.add('is-filter-entering'));
+            }
+          }
+        });
+      });
+    });
+  }
+
+  setupCategoryFilter('data-hw-filter', '.product-card[data-hw-category]', 'data-hw-category');
+  setupCategoryFilter('data-acc-filter', '.catalog-card[data-acc-category]', 'data-acc-category');
 
   function selectConsole(key, manual = true) {
     if (!Object.prototype.hasOwnProperty.call(CONSOLES_DATA, key) || key === activeConsoleKey) {
@@ -400,7 +533,7 @@
     if (!key) return;
 
     card.addEventListener('click', (e) => {
-      if (e.target && e.target.closest('.console-ask-btn')) return;
+      if (e.target && e.target.closest('button, a')) return;
       selectConsole(key, true);
     });
 
@@ -419,40 +552,6 @@
       selectConsole(consoleOrder[nextIdx], false);
     }, 7000);
   }
-
-  /* 3D mouse parallax tilt on hardware stages */
-  const finePointer = window.matchMedia && window.matchMedia('(pointer: fine)').matches;
-  function attachParallax(container, target, maxDeg, zLift) {
-    if (!container || !target || prefersReducedMotion || !finePointer) return;
-    let rafId = null;
-
-    container.addEventListener('mousemove', (e) => {
-      const rect = container.getBoundingClientRect();
-      const px = (e.clientX - rect.left) / rect.width;
-      const py = (e.clientY - rect.top) / rect.height;
-      const rx = ((0.5 - py) * maxDeg).toFixed(2);
-      const ry = ((px - 0.5) * maxDeg).toFixed(2);
-
-      if (rafId !== null) cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(() => {
-        container.style.setProperty('--mx', `${(px * 100).toFixed(1)}%`);
-        container.style.setProperty('--my', `${(py * 100).toFixed(1)}%`);
-        target.style.transform = `perspective(950px) rotateX(${rx}deg) rotateY(${ry}deg) translateZ(${zLift}px)`;
-      });
-    });
-
-    container.addEventListener('mouseleave', () => {
-      if (rafId !== null) cancelAnimationFrame(rafId);
-      target.style.transform = '';
-    });
-  }
-
-  attachParallax(spotlightStage, spotlightMediaWrap, 9, 18);
-  consoleCards.forEach((card) => {
-    const stage = card.querySelector('.console-card-stage');
-    const tilt = card.querySelector('.console-card-tilt');
-    attachParallax(stage, tilt, 10, 14);
-  });
 
   /* ---- Chat widget (calls secure server proxy /api/chat) ---- */
   const chatFab = document.getElementById('chatFab');
@@ -625,6 +724,18 @@
     ps5: { id: 'ps5', name: 'PS5 Standard Edition', subtitle: 'PlayStation Console', priceINR: 49990, img: 'assets/ps5-showcase.jpg' },
     xbox: { id: 'xbox', name: 'Xbox Series X', subtitle: 'Xbox Console', priceINR: 49990, img: 'assets/xbox-showcase.jpg' },
     switch: { id: 'switch', name: 'Switch OLED', subtitle: 'Nintendo Console', priceINR: 27499, img: 'assets/switch-showcase.jpg' },
+    'ps4-1tb': { id: 'ps4-1tb', name: 'PlayStation 4 (1TB Refurbished)', subtitle: 'Non-Jailbreak · Tested', priceINR: 20500, img: 'assets/ps4-showcase.jpg' },
+    'psp-3000': { id: 'psp-3000', name: 'PSP 3000 (60+ Games)', subtitle: '32GB SanDisk · Charger · Box', priceINR: 8599, img: 'assets/psp-showcase.jpg' },
+    'psp-2000': { id: 'psp-2000', name: 'PSP 2000 (60+ Games)', subtitle: '32GB SanDisk · Charger · Box', priceINR: 7490, img: 'assets/psp-showcase.jpg' },
+    'psp-street': { id: 'psp-street', name: 'PSP Street (60+ Games)', subtitle: '32GB SanDisk · Charger · Box', priceINR: 6700, img: 'assets/psp-showcase.jpg' },
+    'xbox-wireless-ctrl': { id: 'xbox-wireless-ctrl', name: 'Xbox Wireless Controller', subtitle: 'Wireless · Xbox / PC', priceINR: 5650, icon: '🎮' },
+    'xbox360-wireless-ctrl': { id: 'xbox360-wireless-ctrl', name: 'Xbox 360 Wireless Controller', subtitle: '2.4GHz Wireless', priceINR: 1750, icon: '🎮' },
+    'mario-light': { id: 'mario-light', name: 'Mario Light', subtitle: 'Collectible Lamp', priceINR: 1690, icon: '💡' },
+    '8bit-retro': { id: '8bit-retro', name: '8-Bit Games Retro System', subtitle: 'Classic 8-Bit Setup', priceINR: 1250, icon: '🕹️' },
+    'xbox360-wired-ctrl': { id: 'xbox360-wired-ctrl', name: 'Xbox 360 Wired Controller', subtitle: 'USB Wired · Xbox 360 / PC', priceINR: 890, icon: '🎮' },
+    'psp-battery': { id: 'psp-battery', name: 'PSP Battery (2000 / 3000)', subtitle: 'Replacement Battery', priceINR: 750, icon: '🔋' },
+    'ps2-wireless-ctrl': { id: 'ps2-wireless-ctrl', name: 'PS2 Play X Wireless Controller', subtitle: 'Wireless · PlayStation 2', priceINR: 690, icon: '🎮' },
+    'ps2-wired-ctrl': { id: 'ps2-wired-ctrl', name: 'PS2 Controller', subtitle: 'Wired · PlayStation 2', priceINR: 350, icon: '🎮' },
     'elden-ring': { id: 'elden-ring', name: 'Elden Ring', subtitle: 'PS5 · Xbox · PC', priceINR: 3499, icon: '⚔️' },
     'spider-man-2': { id: 'spider-man-2', name: 'Spider-Man 2', subtitle: 'PS5 Exclusive', priceINR: 4999, icon: '🕸️' },
     'zelda-totk': { id: 'zelda-totk', name: 'Zelda: Tears of the Kingdom', subtitle: 'Nintendo Switch', priceINR: 4299, icon: '🗡️' },
@@ -694,6 +805,9 @@
     cartAlert.textContent = msg;
     cartAlert.classList.toggle('is-success', isSuccess);
     cartAlert.classList.remove('is-hidden');
+    if (typeof cartAlert.scrollIntoView === 'function') {
+      cartAlert.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'nearest' });
+    }
   }
 
   function clearCartAlert() {
@@ -842,7 +956,18 @@
 
     saveCart();
     renderCart();
-    if (openDrawer) setCartOpen(true);
+
+    if (cartCount && !prefersReducedMotion) {
+      cartCount.classList.remove('is-pop');
+      void cartCount.offsetWidth;
+      cartCount.classList.add('is-pop');
+    }
+
+    if (openDrawer) {
+      setCartOpen(true);
+    } else if (typeof showBagToast === 'function') {
+      showBagToast(STORE_CATALOG[id].name);
+    }
   }
 
   function updateItemQty(id, delta) {
@@ -945,6 +1070,9 @@
       payWithRazorpayBtn.textContent = 'Creating order…';
     }
 
+    const checkoutController = new AbortController();
+    const checkoutTimeoutId = setTimeout(() => checkoutController.abort(), 15000);
+
     try {
       const orderRes = await fetch('/api/checkout/create-order', {
         method: 'POST',
@@ -952,14 +1080,17 @@
         body: JSON.stringify({
           items: cart.map((entry) => ({ id: entry.id, qty: entry.qty })),
           customer: { name, email, phone, fulfillment, address }
-        })
+        }),
+        signal: checkoutController.signal
       });
+      clearTimeout(checkoutTimeoutId);
 
       const orderData = await orderRes.json().catch(() => null);
       if (!orderRes.ok || !orderData?.orderId) {
         throw new Error(orderData?.error || 'Could not start Razorpay checkout.');
       }
 
+      let paymentFailedMsg = '';
       const rzp = new window.Razorpay({
         key: orderData.keyId,
         amount: orderData.amount,
@@ -975,7 +1106,7 @@
         theme: { color: '#e53935' },
         modal: {
           ondismiss: () => {
-            showCartAlert('Payment cancelled. Your bag is saved if you would like to try again.');
+            showCartAlert(paymentFailedMsg || 'Payment cancelled. Your bag is saved if you would like to try again.');
           }
         },
         handler: async (rzpResponse) => {
@@ -1002,14 +1133,19 @@
       });
 
       rzp.on('payment.failed', (resp) => {
-        const desc = resp?.error?.description || 'Payment failed. Please try another method.';
-        showCartAlert(desc);
+        paymentFailedMsg = resp?.error?.description || 'Payment failed. Please try another method.';
+        showCartAlert(paymentFailedMsg);
       });
 
       rzp.open();
     } catch (err) {
-      showCartAlert(err.message || 'Unable to initiate payment right now.');
+      if (err && err.name === 'AbortError') {
+        showCartAlert('Order creation timed out. Please try again.');
+      } else {
+        showCartAlert(err.message || 'Unable to initiate payment right now.');
+      }
     } finally {
+      clearTimeout(checkoutTimeoutId);
       isProcessingPayment = false;
       if (payWithRazorpayBtn) {
         payWithRazorpayBtn.disabled = false;
@@ -1018,16 +1154,172 @@
     }
   }
 
+  const bagToast = document.getElementById('bagToast');
+  const bagToastText = document.getElementById('bagToastText');
+  const bagToastBtn = document.getElementById('bagToastBtn');
+  let toastTimer = null;
+
+  function showBagToast(itemName) {
+    if (!bagToast || !bagToastText) return;
+    bagToastText.textContent = `Added ${itemName} to Bag`;
+    bagToast.classList.add('open');
+    bagToast.setAttribute('aria-hidden', 'false');
+    if (toastTimer !== null) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      bagToast.classList.remove('open');
+      bagToast.setAttribute('aria-hidden', 'true');
+    }, 3200);
+  }
+
+  if (bagToastBtn) {
+    bagToastBtn.addEventListener('click', () => {
+      if (bagToast) {
+        bagToast.classList.remove('open');
+        bagToast.setAttribute('aria-hidden', 'true');
+      }
+      setCartOpen(true);
+    });
+  }
+
+  const orderCodBtn = document.getElementById('orderCodBtn');
+  if (orderCodBtn) {
+    orderCodBtn.addEventListener('click', () => {
+      if (!cart.length) return;
+      clearCartAlert();
+      const name = custNameInput ? custNameInput.value.trim() : '';
+      const phone = custPhoneInput ? custPhoneInput.value.trim() : '';
+      const fulfillment = getSelectedFulfillment();
+      const address = custAddressInput ? custAddressInput.value.trim() : '';
+
+      if (name.length < 2) {
+        showCartAlert('Please enter your full name for Cash on Delivery.');
+        if (custNameInput) custNameInput.focus();
+        return;
+      }
+      if (!/^\+?\d{10,15}$/.test(phone.replace(/[\s()-]/g, ''))) {
+        showCartAlert('Please enter a valid phone/WhatsApp number.');
+        if (custPhoneInput) custPhoneInput.focus();
+        return;
+      }
+      if (fulfillment === 'delivery' && address.length < 5) {
+        showCartAlert('Please enter your shipping address with PIN code.');
+        if (custAddressInput) custAddressInput.focus();
+        return;
+      }
+
+      let total = 0;
+      const lines = cart.map((entry) => {
+        const p = STORE_CATALOG[entry.id];
+        if (!p) return '';
+        total += p.priceINR * entry.qty;
+        return `- ${p.name} x${entry.qty} (${formatINR(p.priceINR * entry.qty)})`;
+      }).filter(Boolean);
+
+      const summary = [
+        'Hi Adarsh Video Games! I would like to place a COD order:',
+        ...lines,
+        `Estimated Total: ${formatINR(total)}`,
+        `Name: ${name}`,
+        `Phone: ${phone}`,
+        fulfillment === 'delivery' ? `Delivery Address: ${address}` : 'Fulfillment: Jammu Store Pickup'
+      ].join('\n');
+
+      const waUrl = `https://wa.me/918899822334?text=${encodeURIComponent(summary)}`;
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
+    });
+  }
+
+  /* ---- Store Policies Modal ---- */
+  const POLICIES_DATA = {
+    shipping: {
+      title: 'Pan-India Shipping & Dispatch',
+      sections: [
+        ['Delivery Window', 'Orders are dispatched safely from our Jammu store across India and typically arrive within 3 to 8 business days.'],
+        ['Tested Before Dispatch', 'All consoles, refurbished PS4 systems, PSP bundles (32GB SanDisk SD, charger, jack & box), and controllers are tested before shipping.'],
+        ['Shipping Charges', 'Select refurbished and pre-owned systems carry nominal flat shipping fees (₹150–₹220) as noted on the product card.']
+      ]
+    },
+    returns: {
+      title: 'Returns, Cancellations & 24h Defect Support',
+      sections: [
+        ['Final-Sale Return Policy', 'All sales are final. Voluntary returns or refunds for change of mind are not offered after dispatch.'],
+        ['24-Hour Damage Reporting', 'If an item arrives damaged or defective, report it within 24 hours of delivery on WhatsApp (+91 88998 22334) with your order reference and unboxing video/photos.'],
+        ['Order Cancellations', 'There is no guaranteed cancellation window once an order is packed. Contact contact@adarshvideogames.com or +91 88998 22334 immediately for urgent requests.']
+      ]
+    },
+    cod: {
+      title: 'Cash on Delivery & Online Checkout',
+      sections: [
+        ['Cash on Delivery (COD)', 'Pan-India COD orders can be booked directly through your Bag via WhatsApp confirmation (+91 88998 22334).'],
+        ['Razorpay Online Payments', 'Instant checkout via UPI, Credit/Debit Cards, NetBanking, and Wallets is protected with server-side HMAC signature verification.'],
+        ['Store Pickup (Jammu)', 'Visit us at Near Dudhadhari Mandir, Shastri Nagar, Gandhi Nagar, Jammu 180004 (opens 9:00 AM).']
+      ]
+    }
+  };
+
+  const policyBackdrop = document.getElementById('policyBackdrop');
+  const policyModal = document.getElementById('policyModal');
+  const policyTitle = document.getElementById('policyTitle');
+  const policyBody = document.getElementById('policyBody');
+  const policyClose = document.getElementById('policyClose');
+  let isPolicyOpen = false;
+
+  function openPolicyModal(key) {
+    const info = POLICIES_DATA[key] || POLICIES_DATA.shipping;
+    if (!policyModal || !policyBackdrop || !policyTitle || !policyBody) return;
+
+    policyTitle.textContent = info.title;
+    policyBody.replaceChildren();
+    info.sections.forEach(([heading, text]) => {
+      const block = document.createElement('div');
+      block.className = 'policy-block';
+      const h4 = document.createElement('h4');
+      h4.textContent = heading;
+      const p = document.createElement('p');
+      p.textContent = text;
+      block.append(h4, p);
+      policyBody.appendChild(block);
+    });
+
+    isPolicyOpen = true;
+    policyModal.classList.add('open');
+    policyBackdrop.classList.add('open');
+    policyModal.setAttribute('aria-hidden', 'false');
+    policyBackdrop.setAttribute('aria-hidden', 'false');
+    if (policyClose) policyClose.focus();
+  }
+
+  function closePolicyModal() {
+    if (!policyModal || !policyBackdrop) return;
+    isPolicyOpen = false;
+    policyModal.classList.remove('open');
+    policyBackdrop.classList.remove('open');
+    policyModal.setAttribute('aria-hidden', 'true');
+    policyBackdrop.setAttribute('aria-hidden', 'true');
+  }
+
+  document.querySelectorAll('[data-open-policy]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      openPolicyModal(btn.getAttribute('data-open-policy') || 'shipping');
+    });
+  });
+
+  if (policyClose) policyClose.addEventListener('click', closePolicyModal);
+  if (policyBackdrop) policyBackdrop.addEventListener('click', closePolicyModal);
+
   document.querySelectorAll('[data-add-cart]').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       const id = btn.getAttribute('data-add-cart');
-      if (id) {
-        addToCart(id, false);
-        const orig = btn.textContent;
-        btn.textContent = 'Added ✓';
-        setTimeout(() => { btn.textContent = orig; }, 900);
-      }
+      if (!id) return;
+      addToCart(id, false);
+      if (!btn.dataset.origLabel) btn.dataset.origLabel = btn.textContent;
+      btn.textContent = 'Added ✓';
+      clearTimeout(Number(btn.dataset.labelTimer || 0));
+      const tid = setTimeout(() => {
+        btn.textContent = btn.dataset.origLabel || '+ Bag';
+      }, 950);
+      btn.dataset.labelTimer = String(tid);
     });
   });
 
@@ -1056,8 +1348,9 @@
   }
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && isCartOpen) {
-      setCartOpen(false);
+    if (e.key === 'Escape') {
+      if (isPolicyOpen) closePolicyModal();
+      if (isCartOpen) setCartOpen(false);
     }
   });
 
