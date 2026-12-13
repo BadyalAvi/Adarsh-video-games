@@ -82,7 +82,8 @@ ACCESSORIES & RETRO GEAR:
 - Xbox Wireless Controller — ₹5,650 (MRP ₹6,200)
 - Xbox 360 Wireless Controller — ₹1,750 (MRP ₹2,249)
 - Mario Light — ₹1,690 (MRP ₹2,100)
-- 8-Bit Games Retro System — ₹1,250 (MRP ₹1,440)
+- PS Icon Light — ₹1,590 (MRP ₹1,950)
+- 8-Bit Games System — ₹1,250 (MRP ₹1,440)
 - Xbox 360 Wired Controller — ₹890
 - PSP Battery (for 2000/3000) — ₹750 (MRP ₹990)
 - PS2 Play X Wireless Controller — ₹690 (MRP ₹850)

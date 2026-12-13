@@ -9,10 +9,10 @@
   <title>Adarsh Video Games — Since 1986</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" referrerpolicy="no-referrer" />
-  <link rel="stylesheet" href="styles.css?v=14" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" referrerpolicy="no-referrer" />
+  <link rel="stylesheet" href="styles.css?v=18" />
   <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
-  <script src="app.js?v=14" defer></script>
+  <script src="app.js?v=18" defer></script>
 </head>
 <body>
 
@@ -135,6 +135,10 @@
       <!-- Featured Console Spotlight -->
       <div class="spotlight console-spotlight--ps5 reveal" id="consoleSpotlight">
         <div class="spotlight-stage" id="spotlightStage">
+          <div class="stage-hud-top">
+            <span class="stage-hud-code" id="spotlightStageCode">EDITION 01 / 05</span>
+            <span class="stage-hud-status">Bench-Tested Unit</span>
+          </div>
           <div class="stage-media-wrap" id="spotlightMediaWrap">
             <img
               id="spotlightImg"
@@ -142,6 +146,14 @@
               src="assets/ps5-showcase.jpg"
               alt="PlayStation 5 Standard Edition with DualSense controller"
             />
+          </div>
+          <div class="stage-hud-nav" aria-label="Cycle featured consoles">
+            <button type="button" class="stage-arrow-btn" id="spotlightPrev" aria-label="Previous featured console">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <button type="button" class="stage-arrow-btn" id="spotlightNext" aria-label="Next featured console">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
           </div>
         </div>
 
@@ -192,12 +204,15 @@
         </div>
       </div>
 
-      <!-- Filter Pills -->
-      <div class="filter-bar reveal" role="group" aria-label="Filter consoles and handhelds">
-        <button type="button" class="filter-pill is-active" data-hw-filter="all">All (8)</button>
-        <button type="button" class="filter-pill" data-hw-filter="current">Current Gen (3)</button>
-        <button type="button" class="filter-pill" data-hw-filter="refurbished">Refurbished &amp; Legacy (2)</button>
-        <button type="button" class="filter-pill" data-hw-filter="handheld">PSP Handhelds (3)</button>
+      <!-- Catalog Filter & Telemetry Bar -->
+      <div class="hw-controls-bar reveal">
+        <div class="filter-bar" role="group" aria-label="Filter consoles and handhelds">
+          <button type="button" class="filter-pill is-active" data-hw-filter="all">All (8)</button>
+          <button type="button" class="filter-pill" data-hw-filter="current">Current Gen (3)</button>
+          <button type="button" class="filter-pill" data-hw-filter="refurbished">Refurbished &amp; Legacy (2)</button>
+          <button type="button" class="filter-pill" data-hw-filter="handheld">PSP Handhelds (3)</button>
+        </div>
+        <span class="hw-count-readout" id="hwCountReadout">08 SYSTEMS</span>
       </div>
 
       <!-- Clean Product Grid -->
@@ -368,10 +383,9 @@
           </div>
         </article>
 
-        <article class="product-card product-card--text reveal" data-hw-category="refurbished">
-          <div class="product-media product-media-minimal">
-            <span class="product-media-title">PS3</span>
-            <span class="product-media-sub">Super Slim · 500GB</span>
+        <article class="product-card reveal" data-hw-category="refurbished" data-category="refurbished">
+          <div class="product-media">
+            <img src="assets/ps3-showcase.jpg" alt="PlayStation 3 Super Slim 500GB with DualShock 3" loading="lazy" />
           </div>
           <div class="product-body">
             <div class="product-top">
@@ -379,7 +393,7 @@
               <span class="badge badge-amber">On Request</span>
             </div>
             <h3 class="product-title">PS3 Super Slim (500GB)</h3>
-            <p class="product-spec-line">Tested unit · Live quote via WhatsApp</p>
+            <p class="product-spec-line">Tested unit · DualShock 3 · Live quote via WhatsApp</p>
             <div class="product-footer">
               <div class="price-row">
                 <span class="product-price price-quote">Price on Request</span>
@@ -411,9 +425,9 @@
         </div>
 
         <div class="filter-bar" role="group" aria-label="Filter accessories">
-          <button type="button" class="filter-pill is-active" data-acc-filter="all">All (8)</button>
+          <button type="button" class="filter-pill is-active" data-acc-filter="all">All (9)</button>
           <button type="button" class="filter-pill" data-acc-filter="controllers">Controllers (5)</button>
-          <button type="button" class="filter-pill" data-acc-filter="retro">Retro &amp; Lights (2)</button>
+          <button type="button" class="filter-pill" data-acc-filter="retro">Retro &amp; Lights (3)</button>
           <button type="button" class="filter-pill" data-acc-filter="parts">Batteries (1)</button>
         </div>
       </div>
@@ -422,7 +436,7 @@
 
         <article class="catalog-card reveal" data-acc-category="controllers">
           <div class="catalog-media">
-            <img src="assets/acc-xbox-wireless.webp" alt="Xbox Wireless Controller Carbon Black" loading="lazy" />
+            <img src="assets/acc-xbox-wireless.webp" alt="Xbox Wireless Controller Carbon Black retail box" loading="lazy" />
           </div>
           <div class="catalog-body">
             <div class="catalog-top">
@@ -430,7 +444,7 @@
               <span class="badge badge-save">Save ₹550</span>
             </div>
             <h3 class="catalog-title">Xbox Wireless Controller</h3>
-            <p class="catalog-sub">Textured grip · Hybrid D-pad · Bluetooth</p>
+            <p class="catalog-sub">Controller + USB-C Cable · Bluetooth · Shipping ₹90</p>
             <div class="catalog-footer">
               <div class="price-row">
                 <span class="catalog-price">₹5,650</span>
@@ -446,7 +460,7 @@
 
         <article class="catalog-card reveal" data-acc-category="controllers">
           <div class="catalog-media">
-            <img src="assets/acc-xbox360-wireless.webp" alt="Xbox 360 Wireless Controller" loading="lazy" />
+            <img src="assets/acc-xbox360-wireless.webp" alt="Xbox 360 Wireless Controller retail box" loading="lazy" />
           </div>
           <div class="catalog-body">
             <div class="catalog-top">
@@ -454,7 +468,7 @@
               <span class="badge badge-save">Save ₹499</span>
             </div>
             <h3 class="catalog-title">Xbox 360 Wireless Controller</h3>
-            <p class="catalog-sub">2.4GHz wireless · Dual vibration feedback</p>
+            <p class="catalog-sub">2.4GHz wireless · Dual vibration · Shipping ₹90</p>
             <div class="catalog-footer">
               <div class="price-row">
                 <span class="catalog-price">₹1,750</span>
@@ -470,7 +484,7 @@
 
         <article class="catalog-card reveal" data-acc-category="retro">
           <div class="catalog-media">
-            <img src="assets/acc-mario-light.webp" alt="Super Mario Question Block Collectible Light" loading="lazy" />
+            <img src="assets/acc-mario-light.webp" alt="Super Mario Bros Icons Light collectible lamp" loading="lazy" />
           </div>
           <div class="catalog-body">
             <div class="catalog-top">
@@ -478,7 +492,7 @@
               <span class="badge badge-save">Save ₹410</span>
             </div>
             <h3 class="catalog-title">Mario Light</h3>
-            <p class="catalog-sub">Ambient desk lamp for setups &amp; shelves</p>
+            <p class="catalog-sub">Super Mario Bros Icons · 3 Light Modes · Shipping ₹99</p>
             <div class="catalog-footer">
               <div class="price-row">
                 <span class="catalog-price">₹1,690</span>
@@ -494,7 +508,31 @@
 
         <article class="catalog-card reveal" data-acc-category="retro">
           <div class="catalog-media">
-            <img src="assets/acc-8bit-retro.webp" alt="8-Bit Retro TV Gaming System with Controllers" loading="lazy" />
+            <img src="assets/acc-ps-icon-light.webp" alt="PlayStation Icons Light ambient desk lamp" loading="lazy" />
+          </div>
+          <div class="catalog-body">
+            <div class="catalog-top">
+              <span class="catalog-cat">Collectible Lighting</span>
+              <span class="badge badge-save">Save ₹360</span>
+            </div>
+            <h3 class="catalog-title">PS Icon Light</h3>
+            <p class="catalog-sub">PlayStation Symbols Light · Setup Lamp · Shipping ₹99</p>
+            <div class="catalog-footer">
+              <div class="price-row">
+                <span class="catalog-price">₹1,590</span>
+                <span class="price-mrp">₹1,950</span>
+              </div>
+              <div class="card-actions">
+                <button type="button" class="btn-card" data-add-cart="ps-icon-light">+ Bag</button>
+                <button type="button" class="btn-card btn-card-primary" data-buy-now="ps-icon-light">Buy</button>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="catalog-card reveal" data-acc-category="retro">
+          <div class="catalog-media">
+            <img src="assets/acc-8bit-retro.webp" alt="Super 8-Bit Game console with 2 controllers and light gun" loading="lazy" />
           </div>
           <div class="catalog-body">
             <div class="catalog-top">
@@ -502,7 +540,7 @@
               <span class="badge badge-save">Save ₹190</span>
             </div>
             <h3 class="catalog-title">8-Bit Games System</h3>
-            <p class="catalog-sub">Plug-and-play nostalgic TV gaming setup</p>
+            <p class="catalog-sub">2 Controllers · 1 Gun · 99 Games Loaded · Shipping ₹90</p>
             <div class="catalog-footer">
               <div class="price-row">
                 <span class="catalog-price">₹1,250</span>
@@ -518,7 +556,7 @@
 
         <article class="catalog-card reveal" data-acc-category="controllers">
           <div class="catalog-media">
-            <img src="assets/acc-xbox360-wired.webp" alt="Xbox 360 Wired USB Controller" loading="lazy" />
+            <img src="assets/acc-xbox360-wired.webp" alt="Microsoft Xbox 360 Wired Controller for Windows retail box" loading="lazy" />
           </div>
           <div class="catalog-body">
             <div class="catalog-top">
@@ -526,7 +564,7 @@
               <span class="badge badge-green">In Stock</span>
             </div>
             <h3 class="catalog-title">Xbox 360 Wired Controller</h3>
-            <p class="catalog-sub">Zero-latency USB cable for console &amp; PC</p>
+            <p class="catalog-sub">Zero-latency USB cable for Windows &amp; Xbox 360 · ₹90 shipping</p>
             <div class="catalog-footer">
               <div class="price-row">
                 <span class="catalog-price">₹890</span>
@@ -541,7 +579,7 @@
 
         <article class="catalog-card reveal" data-acc-category="parts">
           <div class="catalog-media">
-            <img src="assets/acc-psp-battery.webp" alt="Sony PSP 2000 / 3000 Replacement Battery Pack" loading="lazy" />
+            <img src="assets/acc-psp-battery.webp" alt="Sony PSP 3.6V 1200mAh Replacement Battery Pack" loading="lazy" />
           </div>
           <div class="catalog-body">
             <div class="catalog-top">
@@ -549,7 +587,7 @@
               <span class="badge badge-save">Save ₹240</span>
             </div>
             <h3 class="catalog-title">PSP Battery (2000 / 3000)</h3>
-            <p class="catalog-sub">Tested replacement battery for PSP 2000 &amp; 3000</p>
+            <p class="catalog-sub">Sony 3.6V 1200mAh pack · Shipping ₹49</p>
             <div class="catalog-footer">
               <div class="price-row">
                 <span class="catalog-price">₹750</span>
@@ -565,7 +603,7 @@
 
         <article class="catalog-card reveal" data-acc-category="controllers">
           <div class="catalog-media">
-            <img src="assets/acc-ps2-wireless.webp" alt="PS2 Play X Wireless Controller with Receiver" loading="lazy" />
+            <img src="assets/acc-ps2-wireless.webp" alt="PlayX 2.4GHz Wireless PS2 Controller retail box" loading="lazy" />
           </div>
           <div class="catalog-body">
             <div class="catalog-top">
@@ -573,7 +611,7 @@
               <span class="badge badge-save">Save ₹160</span>
             </div>
             <h3 class="catalog-title">PS2 Play X Wireless Controller</h3>
-            <p class="catalog-sub">Dual-analog wireless gamepad with receiver</p>
+            <p class="catalog-sub">PlayX 2.4GHz dual-analog gamepad with receiver · ₹99 shipping</p>
             <div class="catalog-footer">
               <div class="price-row">
                 <span class="catalog-price">₹690</span>
@@ -589,7 +627,7 @@
 
         <article class="catalog-card reveal" data-acc-category="controllers">
           <div class="catalog-media">
-            <img src="assets/acc-ps2-wired.webp" alt="PS2 Wired DualShock 2 Controller" loading="lazy" />
+            <img src="assets/acc-ps2-wired.webp" alt="Sony PlayStation 2 Wired DualShock 2 Controller" loading="lazy" />
           </div>
           <div class="catalog-body">
             <div class="catalog-top">
@@ -628,12 +666,13 @@
 
       <div class="games-grid">
 
-        <article class="game-card reveal">
+        <article class="game-card reveal" data-game-id="elden-ring">
           <div class="game-card-art">
-            <div class="game-art-photo game-photo-elden" aria-hidden="true"></div>
+            <img class="game-art-img" src="assets/game-elden-ring.jpg" alt="Elden Ring official key art" loading="lazy" />
+            <span class="game-platform-pill">PS5 · Xbox · PC</span>
           </div>
           <div class="game-card-info">
-            <span class="game-platform">PS5 · Xbox · PC</span>
+            <span class="game-platform">Action RPG · Physical Disc</span>
             <h3 class="game-card-title">Elden Ring</h3>
             <div class="game-card-bottom">
               <span class="game-card-price">₹3,499</span>
@@ -645,12 +684,13 @@
           </div>
         </article>
 
-        <article class="game-card reveal">
+        <article class="game-card reveal" data-game-id="spider-man-2">
           <div class="game-card-art">
-            <div class="game-art-photo game-photo-spiderman" aria-hidden="true"></div>
+            <img class="game-art-img" src="assets/game-spiderman-2.jpg" alt="Marvel Spider-Man 2 official key art" loading="lazy" />
+            <span class="game-platform-pill">PlayStation 5</span>
           </div>
           <div class="game-card-info">
-            <span class="game-platform">PlayStation 5</span>
+            <span class="game-platform">PS5 Exclusive · Physical Disc</span>
             <h3 class="game-card-title">Spider-Man 2</h3>
             <div class="game-card-bottom">
               <span class="game-card-price">₹4,999</span>
@@ -662,12 +702,13 @@
           </div>
         </article>
 
-        <article class="game-card reveal">
+        <article class="game-card reveal" data-game-id="zelda-totk">
           <div class="game-card-art">
-            <div class="game-art-photo game-photo-zelda" aria-hidden="true"></div>
+            <img class="game-art-img" src="assets/game-zelda-totk.jpg" alt="The Legend of Zelda Tears of the Kingdom official key art" loading="lazy" />
+            <span class="game-platform-pill">Nintendo Switch</span>
           </div>
           <div class="game-card-info">
-            <span class="game-platform">Nintendo Switch</span>
+            <span class="game-platform">Switch Cartridge · Sealed</span>
             <h3 class="game-card-title">Zelda: Tears of the Kingdom</h3>
             <div class="game-card-bottom">
               <span class="game-card-price">₹4,299</span>
@@ -679,12 +720,13 @@
           </div>
         </article>
 
-        <article class="game-card reveal">
+        <article class="game-card reveal" data-game-id="forza-horizon-5">
           <div class="game-card-art">
-            <div class="game-art-photo game-photo-forza" aria-hidden="true"></div>
+            <img class="game-art-img" src="assets/game-forza-5.jpg" alt="Forza Horizon 5 official key art" loading="lazy" />
+            <span class="game-platform-pill">Xbox · PC</span>
           </div>
           <div class="game-card-info">
-            <span class="game-platform">Xbox · PC</span>
+            <span class="game-platform">Open-World Racing · Disc / Code</span>
             <h3 class="game-card-title">Forza Horizon 5</h3>
             <div class="game-card-bottom">
               <span class="game-card-price">₹3,999</span>
@@ -723,7 +765,7 @@
             </div>
             <div>
               <dt>Payments</dt>
-              <dd>Razorpay (UPI, Cards, NetBanking) &amp; COD</dd>
+              <dd>Direct UPI Vault (0% Fee), Razorpay &amp; COD</dd>
             </div>
             <div>
               <dt>Repairs</dt>
@@ -734,6 +776,13 @@
               <dd>24h WhatsApp defect care (+91 88998 22334)</dd>
             </div>
           </dl>
+
+          <div class="legacy-upi-bar">
+            <button type="button" class="btn-upi-desk" id="openQuickUpiBtn" data-open-upi-quick>
+              <span class="upi-desk-dot" aria-hidden="true"></span>
+              Instant Store UPI Counter · 0% Fee →
+            </button>
+          </div>
         </div>
 
         <div class="timeline reveal">
@@ -803,6 +852,7 @@
             <li><button type="button" class="footer-policy-btn" data-open-policy="shipping">Pan-India Shipping</button></li>
             <li><button type="button" class="footer-policy-btn" data-open-policy="returns">Returns &amp; 24h Care</button></li>
             <li><button type="button" class="footer-policy-btn" data-open-policy="cod">Cash on Delivery</button></li>
+            <li><button type="button" class="footer-policy-btn" data-open-upi-quick>Direct UPI Counter</button></li>
           </ul>
         </div>
 
@@ -963,8 +1013,12 @@
         <span class="cart-total-value" id="cartTotal">₹0</span>
       </div>
       <button type="button" class="btn btn-fill cart-pay-btn" id="payWithRazorpayBtn">Pay with Razorpay</button>
+      <button type="button" class="btn btn-upi-cart cart-pay-btn" id="payWithUpiBtn">
+        <span class="upi-dot" aria-hidden="true"></span>
+        Scan &amp; Pay · Direct UPI (0% Fee)
+      </button>
       <button type="button" class="btn btn-ghost cart-cod-btn" id="orderCodBtn">Book COD via WhatsApp</button>
-      <div class="cart-pay-note">UPI, Cards, NetBanking · Delivery in 3–8 business days</div>
+      <div class="cart-pay-note">Zero-fee Direct UPI QR, Razorpay (UPI/Cards), or WhatsApp COD</div>
     </div>
   </aside>
 
@@ -982,6 +1036,169 @@
       </button>
     </div>
     <div class="policy-modal-body" id="policyBody"></div>
+  </div>
+
+
+  <!-- ====== DIRECT UPI CONCIERGE VAULT MODAL ====== -->
+  <div class="upi-backdrop" id="upiBackdrop" aria-hidden="true"></div>
+  <div class="upi-modal" id="upiPayModal" role="dialog" aria-modal="true" aria-labelledby="upiModalTitle" aria-hidden="true">
+    <div class="upi-modal-header">
+      <div class="upi-head-title-wrap">
+        <span class="upi-vault-eyebrow">ADARSH PAY VAULT · EST. 1986</span>
+        <h3 id="upiModalTitle">Direct Store UPI &amp; WhatsApp Concierge</h3>
+      </div>
+      <div class="upi-head-right">
+        <span class="upi-ref-pill" id="upiRefBadge">REF: AVG-0000</span>
+        <button type="button" class="cart-close-btn" id="upiModalClose" aria-label="Close direct UPI payment modal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="upi-modal-body">
+      <div class="upi-vault-grid">
+
+        <!-- Left Column: Machined Dark QR Plinth -->
+        <div class="upi-qr-stage">
+          <div class="upi-merchant-row">
+            <span class="upi-merchant-mark" aria-hidden="true">M</span>
+            <div>
+              <strong class="upi-merchant-name">Manan Gupta · Adarsh Video Games</strong>
+              <span class="upi-merchant-sub">Official Store UPI Account</span>
+            </div>
+          </div>
+
+          <div class="upi-amount-banner">
+            <span class="upi-amount-label">Payable Amount</span>
+            <span class="upi-amount-val" id="upiModalAmount">₹0</span>
+          </div>
+
+          <div class="upi-qr-pedestal">
+            <span class="upi-qr-corner upi-qr-corner--tl" aria-hidden="true"></span>
+            <span class="upi-qr-corner upi-qr-corner--tr" aria-hidden="true"></span>
+            <span class="upi-qr-corner upi-qr-corner--bl" aria-hidden="true"></span>
+            <span class="upi-qr-corner upi-qr-corner--br" aria-hidden="true"></span>
+            <div class="upi-qr-paper">
+              <img src="assets/upi-qr-adarsh.webp" alt="Scan to pay Manan Gupta via any UPI app" class="upi-qr-img" />
+            </div>
+          </div>
+
+          <div class="upi-id-bar">
+            <code class="upi-id-code" id="upiIdText">manangupta88998@okicici</code>
+            <button type="button" class="upi-copy-btn" id="upiCopyBtn">Copy UPI</button>
+          </div>
+
+          <a href="upi://pay?pa=manangupta88998@okicici&pn=Adarsh%20Video%20Games&cu=INR" class="btn btn-ghost upi-intent-btn" id="upiDeepLinkBtn">
+            Open UPI App &amp; Pay ↗
+          </a>
+
+          <p class="upi-apps-caption">Works with Google Pay · PhonePe · Paytm · BHIM · Any Bank UPI</p>
+        </div>
+
+        <!-- Right Column: Location Pin, Screenshot Preview & WhatsApp Concierge -->
+        <div class="upi-concierge-col">
+          <div id="upiFormWrap" class="upi-form-wrap">
+            <div class="upi-summary-box" id="upiOrderSummaryWrap">
+              <div class="upi-step-label">01 · Verified Order Summary</div>
+              <div class="upi-summary-lines" id="upiOrderSummary"></div>
+            </div>
+
+            <div class="upi-quick-fields is-hidden" id="upiQuickFields">
+              <div class="upi-step-label">01 · Store Counter / Custom Payment</div>
+              <div class="upi-field-row">
+                <div class="checkout-field">
+                  <label for="upiQuickAmount">Amount Paid (₹) *</label>
+                  <input type="number" id="upiQuickAmount" class="checkout-input" min="1" max="500000" step="1" placeholder="e.g. 1590" />
+                </div>
+                <div class="checkout-field">
+                  <label for="upiQuickNote">Item / Service *</label>
+                  <input type="text" id="upiQuickNote" class="checkout-input" maxlength="100" placeholder="e.g. PS Icon Light / Repair" />
+                </div>
+              </div>
+              <div class="upi-field-row">
+                <div class="checkout-field">
+                  <label for="upiQuickName">Your Name *</label>
+                  <input type="text" id="upiQuickName" class="checkout-input" maxlength="80" placeholder="Rohan Sharma" />
+                </div>
+                <div class="checkout-field">
+                  <label for="upiQuickPhone">WhatsApp / Phone *</label>
+                  <input type="tel" id="upiQuickPhone" class="checkout-input" maxlength="18" placeholder="+91 98XXXXXXXX" />
+                </div>
+              </div>
+              <div class="checkout-field">
+                <label for="upiQuickAddress">Delivery Address &amp; PIN (or Store Pickup)</label>
+                <input type="text" id="upiQuickAddress" class="checkout-input" maxlength="200" placeholder="Jammu Store Pickup or City, State, PIN" />
+              </div>
+            </div>
+
+            <div class="upi-location-card">
+              <div class="upi-step-label">02 · Delivery GPS Pin-Drop (Recommended)</div>
+              <div class="upi-geo-row">
+                <button type="button" class="btn btn-ghost upi-geo-btn" id="upiGeoBtn">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                    <circle cx="12" cy="10" r="3"/>
+                  </svg>
+                  <span id="upiGeoBtnLabel">Pin My Live Location</span>
+                </button>
+                <span class="upi-geo-status" id="upiGeoStatus">Optional · Sends exact Google Maps link</span>
+              </div>
+            </div>
+
+            <div class="upi-proof-card">
+              <div class="upi-step-label">03 · Payment Reference &amp; Screenshot</div>
+              <div class="checkout-field">
+                <label for="upiUtrInput">UPI UTR / Transaction ID (Optional 12-digit Ref)</label>
+                <input type="text" id="upiUtrInput" class="checkout-input" maxlength="24" placeholder="e.g. 434812XXXXXX or attach screenshot below" />
+              </div>
+
+              <div class="upi-shot-row">
+                <input type="file" id="upiShotInput" class="is-hidden" accept="image/*" />
+                <label for="upiShotInput" class="upi-shot-picker">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                    <circle cx="8.5" cy="8.5" r="1.5"/>
+                    <polyline points="21 15 16 10 5 21"/>
+                  </svg>
+                  <span id="upiShotLabel">Verify Payment Screenshot Here (Optional)</span>
+                </label>
+                <div class="upi-shot-preview is-hidden" id="upiShotPreview">
+                  <img id="upiShotThumb" alt="Selected payment screenshot preview" />
+                  <span class="upi-shot-meta" id="upiShotMeta">Ready to drop in WhatsApp</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="cart-alert is-hidden" id="upiModalAlert" role="alert"></div>
+
+            <button type="button" class="btn btn-upi-confirm" id="upiConfirmWaBtn">
+              I've Paid · Send Receipt &amp; Location to Store WhatsApp →
+            </button>
+            <p class="upi-dispatch-note">
+              Opens owner WhatsApp (+91 88998 22334) pre-filled with your Order Ref, Amount, Items &amp; Location — simply tap attach (+) to send your screenshot.
+            </p>
+          </div>
+
+          <div class="upi-sent-panel is-hidden" id="upiSentPanel" aria-live="polite">
+            <span class="order-success-badge">Owner Concierge Ticket Dispatched</span>
+            <h4>Almost Done — Drop Your Screenshot in WhatsApp</h4>
+            <p class="upi-sent-desc">
+              Your complete payment summary, Order Reference (<strong id="upiSentRef">AVG-0000</strong>), and location details have been formatted for <strong>Adarsh Video Games</strong>. Attach your UPI screenshot inside the WhatsApp chat to confirm dispatch.
+            </p>
+            <div class="upi-sent-actions">
+              <a href="https://wa.me/918899822334" target="_blank" rel="noopener noreferrer" class="btn btn-upi-confirm" id="upiReopenWaLink">
+                Open Store WhatsApp Chat ↗
+              </a>
+              <button type="button" class="btn btn-ghost" id="upiDoneBtn">Back to Storefront</button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
   </div>
 
 

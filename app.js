@@ -20,6 +20,7 @@
     if (!toggle || !links) return;
     toggle.classList.remove('active');
     links.classList.remove('open');
+    document.body.classList.remove('nav-open');
     toggle.setAttribute('aria-expanded', 'false');
   }
 
@@ -28,6 +29,7 @@
       const nextOpen = !links.classList.contains('open');
       toggle.classList.toggle('active', nextOpen);
       links.classList.toggle('open', nextOpen);
+      document.body.classList.toggle('nav-open', nextOpen);
       toggle.setAttribute('aria-expanded', String(nextOpen));
     });
 
@@ -388,6 +390,10 @@
   const spotlightPrice = document.getElementById('spotlightPrice');
   const spotlightMrp = document.getElementById('spotlightMrp');
   const spotlightAskBtn = document.getElementById('spotlightAskBtn');
+  const spotlightPrevBtn = document.getElementById('spotlightPrev');
+  const spotlightNextBtn = document.getElementById('spotlightNext');
+  const spotlightStageCode = document.getElementById('spotlightStageCode');
+  const hwCountReadout = document.getElementById('hwCountReadout');
   const consoleTabsContainer = document.querySelector('.console-tabs');
   const consoleGridEl = document.getElementById('consoleGrid');
   const accessoriesGridEl = document.getElementById('accessoriesGrid');
@@ -463,11 +469,13 @@
   /* ---- Hardware & Accessories Category Filters ---- */
   function applyCategoryFilterValue(pillAttr, cardSelector, categoryAttr, filterVal) {
     const cards = document.querySelectorAll(cardSelector);
+    let visibleCount = 0;
     cards.forEach((card) => {
       const cat = card.getAttribute(categoryAttr);
       const show = filterVal === 'all' || cat === filterVal;
       card.classList.toggle('is-filtered-out', !show);
       if (show) {
+        visibleCount++;
         card.classList.add('visible');
         card.classList.remove('is-filter-entering');
         if (!prefersReducedMotion) {
@@ -475,6 +483,17 @@
         }
       }
     });
+
+    if (pillAttr === 'data-hw-filter' && consoleGridEl) {
+      const isFiltered = filterVal !== 'all';
+      consoleGridEl.classList.toggle('is-filtered', isFiltered);
+      consoleGridEl.classList.toggle('is-filtered-duo', isFiltered && visibleCount === 2);
+      if (hwCountReadout) {
+        const padded = String(visibleCount).padStart(2, '0');
+        hwCountReadout.textContent =
+          visibleCount === 1 ? `${padded} SYSTEM` : `${padded} SYSTEMS`;
+      }
+    }
   }
 
   function setupCategoryFilter(pillAttr, cardSelector, categoryAttr) {
@@ -493,6 +512,18 @@
   setupCategoryFilter('data-hw-filter', '.product-card[data-hw-category]', 'data-hw-category');
   setupCategoryFilter('data-acc-filter', '.catalog-card[data-acc-category]', 'data-acc-category');
 
+  function applySpotlightTheme(key) {
+    if (!spotlightEl) return;
+    Array.from(spotlightEl.classList).forEach((cls) => {
+      if (cls.startsWith('console-spotlight--')) spotlightEl.classList.remove(cls);
+    });
+    spotlightEl.classList.add(`console-spotlight--${key}`);
+    if (spotlightStageCode && consoleOrder.length) {
+      const idx = Math.max(0, consoleOrder.indexOf(key)) + 1;
+      spotlightStageCode.textContent = `EDITION ${String(idx).padStart(2, '0')} / ${String(consoleOrder.length).padStart(2, '0')}`;
+    }
+  }
+
   function selectConsole(key, manual = true, forceApply = false) {
     if (!Object.prototype.hasOwnProperty.call(CONSOLES_DATA, key) || (key === activeConsoleKey && !forceApply)) {
       if (manual && autoCycleTimer !== null) {
@@ -503,6 +534,7 @@
     }
 
     activeConsoleKey = key;
+    applySpotlightTheme(key);
 
     document.querySelectorAll('[data-console-tab]').forEach((tab) => {
       const isMatch = tab.getAttribute('data-console-tab') === key;
@@ -533,6 +565,16 @@
       });
     }, 170);
   }
+
+  function stepSpotlight(delta) {
+    if (!consoleOrder.length) return;
+    const cur = Math.max(0, consoleOrder.indexOf(activeConsoleKey));
+    const nextIdx = (cur + delta + consoleOrder.length) % consoleOrder.length;
+    selectConsole(consoleOrder[nextIdx], true);
+  }
+
+  if (spotlightPrevBtn) spotlightPrevBtn.addEventListener('click', () => stepSpotlight(-1));
+  if (spotlightNextBtn) spotlightNextBtn.addEventListener('click', () => stepSpotlight(1));
 
   if (consoleTabsContainer) {
     consoleTabsContainer.addEventListener('click', (e) => {
@@ -749,18 +791,19 @@
     'psp-3000': { id: 'psp-3000', name: 'PSP 3000 (60+ Games)', subtitle: '32GB SanDisk · Charger · Box', priceINR: 8599, img: 'assets/psp-showcase.jpg' },
     'psp-2000': { id: 'psp-2000', name: 'PSP 2000 (60+ Games)', subtitle: '32GB SanDisk · Charger · Box', priceINR: 7490, img: 'assets/psp-showcase.jpg' },
     'psp-street': { id: 'psp-street', name: 'PSP Street (60+ Games)', subtitle: '32GB SanDisk · Charger · Box', priceINR: 6700, img: 'assets/psp-showcase.jpg' },
-    'xbox-wireless-ctrl': { id: 'xbox-wireless-ctrl', name: 'Xbox Wireless Controller', subtitle: 'Wireless · Xbox / PC', priceINR: 5650, img: 'assets/acc-xbox-wireless.jpg' },
-    'xbox360-wireless-ctrl': { id: 'xbox360-wireless-ctrl', name: 'Xbox 360 Wireless Controller', subtitle: '2.4GHz Wireless', priceINR: 1750, img: 'assets/acc-xbox360-wireless.png' },
-    'mario-light': { id: 'mario-light', name: 'Mario Light', subtitle: 'Collectible Lamp', priceINR: 1690, img: 'assets/acc-mario-light.jpg' },
-    '8bit-retro': { id: '8bit-retro', name: '8-Bit Games Retro System', subtitle: 'Classic 8-Bit Setup', priceINR: 1250, img: 'assets/acc-8bit-retro.png' },
-    'xbox360-wired-ctrl': { id: 'xbox360-wired-ctrl', name: 'Xbox 360 Wired Controller', subtitle: 'USB Wired · Xbox 360 / PC', priceINR: 890, img: 'assets/acc-xbox360-wired.png' },
-    'psp-battery': { id: 'psp-battery', name: 'PSP Battery (2000 / 3000)', subtitle: 'Replacement Battery', priceINR: 750, img: 'assets/acc-psp-battery.png' },
-    'ps2-wireless-ctrl': { id: 'ps2-wireless-ctrl', name: 'PS2 Play X Wireless Controller', subtitle: 'Wireless · PlayStation 2', priceINR: 690, img: 'assets/acc-ps2-wireless.png' },
-    'ps2-wired-ctrl': { id: 'ps2-wired-ctrl', name: 'PS2 Controller', subtitle: 'Wired · PlayStation 2', priceINR: 350, img: 'assets/acc-ps2-wired.png' },
-    'elden-ring': { id: 'elden-ring', name: 'Elden Ring', subtitle: 'PS5 · Xbox · PC', priceINR: 3499, icon: '⚔️' },
-    'spider-man-2': { id: 'spider-man-2', name: 'Spider-Man 2', subtitle: 'PS5 Exclusive', priceINR: 4999, icon: '🕸️' },
-    'zelda-totk': { id: 'zelda-totk', name: 'Zelda: Tears of the Kingdom', subtitle: 'Nintendo Switch', priceINR: 4299, icon: '🗡️' },
-    'forza-horizon-5': { id: 'forza-horizon-5', name: 'Forza Horizon 5', subtitle: 'Xbox · PC', priceINR: 3999, icon: '🏎️' }
+    'xbox-wireless-ctrl': { id: 'xbox-wireless-ctrl', name: 'Xbox Wireless Controller', subtitle: 'Wireless · Xbox / PC', priceINR: 5650, img: 'assets/acc-xbox-wireless.webp' },
+    'xbox360-wireless-ctrl': { id: 'xbox360-wireless-ctrl', name: 'Xbox 360 Wireless Controller', subtitle: '2.4GHz Wireless', priceINR: 1750, img: 'assets/acc-xbox360-wireless.webp' },
+    'mario-light': { id: 'mario-light', name: 'Mario Light', subtitle: 'Collectible Lamp', priceINR: 1690, img: 'assets/acc-mario-light.webp' },
+    'ps-icon-light': { id: 'ps-icon-light', name: 'PS Icon Light', subtitle: 'PlayStation Symbols Lamp', priceINR: 1590, img: 'assets/acc-ps-icon-light.webp' },
+    '8bit-retro': { id: '8bit-retro', name: '8-Bit Games System', subtitle: '2 Controllers · Light Gun · 99 Games', priceINR: 1250, img: 'assets/acc-8bit-retro.webp' },
+    'xbox360-wired-ctrl': { id: 'xbox360-wired-ctrl', name: 'Xbox 360 Wired Controller', subtitle: 'USB Wired · Xbox 360 / PC', priceINR: 890, img: 'assets/acc-xbox360-wired.webp' },
+    'psp-battery': { id: 'psp-battery', name: 'PSP Battery (2000 / 3000)', subtitle: 'Sony 3.6V 1200mAh Pack', priceINR: 750, img: 'assets/acc-psp-battery.webp' },
+    'ps2-wireless-ctrl': { id: 'ps2-wireless-ctrl', name: 'PS2 Play X Wireless Controller', subtitle: 'PlayX 2.4GHz Wireless', priceINR: 690, img: 'assets/acc-ps2-wireless.webp' },
+    'ps2-wired-ctrl': { id: 'ps2-wired-ctrl', name: 'PS2 Controller', subtitle: 'Wired · PlayStation 2', priceINR: 350, img: 'assets/acc-ps2-wired.webp' },
+    'elden-ring': { id: 'elden-ring', name: 'Elden Ring', subtitle: 'PS5 · Xbox · PC', priceINR: 3499, img: 'assets/game-elden-ring.jpg' },
+    'spider-man-2': { id: 'spider-man-2', name: 'Spider-Man 2', subtitle: 'PS5 Exclusive', priceINR: 4999, img: 'assets/game-spiderman-2.jpg' },
+    'zelda-totk': { id: 'zelda-totk', name: 'Zelda: Tears of the Kingdom', subtitle: 'Nintendo Switch', priceINR: 4299, img: 'assets/game-zelda-totk.jpg' },
+    'forza-horizon-5': { id: 'forza-horizon-5', name: 'Forza Horizon 5', subtitle: 'Xbox · PC', priceINR: 3999, img: 'assets/game-forza-5.jpg' }
   };
 
   const CART_STORAGE_KEY = 'avg_bag_v1';
@@ -1044,6 +1087,47 @@
     renderCart();
   }
 
+  function validateCheckoutCustomer(opts = {}) {
+    const {
+      nameEl = custNameInput,
+      emailEl = custEmailInput,
+      phoneEl = custPhoneInput,
+      addressEl = custAddressInput,
+      fulfillment = getSelectedFulfillment(),
+      requireEmail = true,
+      requireAddressOnDelivery = true,
+      alertFn = showCartAlert,
+      codLabel = ''
+    } = opts;
+
+    const name = nameEl ? nameEl.value.trim() : '';
+    const email = emailEl ? emailEl.value.trim() : '';
+    const phone = phoneEl ? phoneEl.value.trim() : '';
+    const address = addressEl ? addressEl.value.trim() : '';
+
+    if (name.length < 2) {
+      alertFn(`Please enter your full name${codLabel}.`);
+      if (nameEl) nameEl.focus();
+      return null;
+    }
+    if (requireEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+      alertFn('Please enter a valid email address.');
+      if (emailEl) emailEl.focus();
+      return null;
+    }
+    if (!/^\+?\d{10,15}$/.test(phone.replace(/[\s()-]/g, ''))) {
+      alertFn('Please enter a valid 10-15 digit phone/WhatsApp number.');
+      if (phoneEl) phoneEl.focus();
+      return null;
+    }
+    if (requireAddressOnDelivery && fulfillment === 'delivery' && address.length < 5) {
+      alertFn('Please enter your delivery address with PIN code.');
+      if (addressEl) addressEl.focus();
+      return null;
+    }
+    return { name, email, phone, fulfillment, address };
+  }
+
   async function startRazorpayCheckout() {
     if (isProcessingPayment || !cart.length) return;
     clearCartAlert();
@@ -1053,32 +1137,9 @@
       return;
     }
 
-    const name = custNameInput ? custNameInput.value.trim() : '';
-    const email = custEmailInput ? custEmailInput.value.trim() : '';
-    const phone = custPhoneInput ? custPhoneInput.value.trim() : '';
-    const fulfillment = getSelectedFulfillment();
-    const address = custAddressInput ? custAddressInput.value.trim() : '';
-
-    if (name.length < 2) {
-      showCartAlert('Please enter your full name.');
-      if (custNameInput) custNameInput.focus();
-      return;
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
-      showCartAlert('Please enter a valid email address.');
-      if (custEmailInput) custEmailInput.focus();
-      return;
-    }
-    if (!/^\+?\d{10,15}$/.test(phone.replace(/[\s()-]/g, ''))) {
-      showCartAlert('Please enter a valid 10-15 digit phone number.');
-      if (custPhoneInput) custPhoneInput.focus();
-      return;
-    }
-    if (fulfillment === 'delivery' && address.length < 5) {
-      showCartAlert('Please enter your delivery address.');
-      if (custAddressInput) custAddressInput.focus();
-      return;
-    }
+    const customer = validateCheckoutCustomer({ requireEmail: true });
+    if (!customer) return;
+    const { name, email, phone, fulfillment, address } = customer;
 
     if (typeof window.Razorpay !== 'function') {
       showCartAlert('Razorpay checkout failed to load. Check your connection or ad-blocker and refresh.');
@@ -1207,26 +1268,12 @@
     orderCodBtn.addEventListener('click', () => {
       if (!cart.length) return;
       clearCartAlert();
-      const name = custNameInput ? custNameInput.value.trim() : '';
-      const phone = custPhoneInput ? custPhoneInput.value.trim() : '';
-      const fulfillment = getSelectedFulfillment();
-      const address = custAddressInput ? custAddressInput.value.trim() : '';
-
-      if (name.length < 2) {
-        showCartAlert('Please enter your full name for Cash on Delivery.');
-        if (custNameInput) custNameInput.focus();
-        return;
-      }
-      if (!/^\+?\d{10,15}$/.test(phone.replace(/[\s()-]/g, ''))) {
-        showCartAlert('Please enter a valid phone/WhatsApp number.');
-        if (custPhoneInput) custPhoneInput.focus();
-        return;
-      }
-      if (fulfillment === 'delivery' && address.length < 5) {
-        showCartAlert('Please enter your shipping address with PIN code.');
-        if (custAddressInput) custAddressInput.focus();
-        return;
-      }
+      const customer = validateCheckoutCustomer({
+        requireEmail: false,
+        codLabel: ' for Cash on Delivery'
+      });
+      if (!customer) return;
+      const { name, phone, fulfillment, address } = customer;
 
       let total = 0;
       const lines = cart.map((entry) => {
@@ -1247,6 +1294,339 @@
 
       const waUrl = `https://wa.me/918899822334?text=${encodeURIComponent(summary)}`;
       window.open(waUrl, '_blank', 'noopener,noreferrer');
+    });
+  }
+
+  /* ---- Direct UPI Concierge Vault + Auto WhatsApp Dispatch ---- */
+  const STORE_UPI_ID = 'manangupta88998@okicici';
+  const upiBackdrop = document.getElementById('upiBackdrop');
+  const upiPayModal = document.getElementById('upiPayModal');
+  const upiModalClose = document.getElementById('upiModalClose');
+  const upiRefBadge = document.getElementById('upiRefBadge');
+  const upiModalAmount = document.getElementById('upiModalAmount');
+  const upiCopyBtn = document.getElementById('upiCopyBtn');
+  const upiDeepLinkBtn = document.getElementById('upiDeepLinkBtn');
+  const upiFormWrap = document.getElementById('upiFormWrap');
+  const upiOrderSummaryWrap = document.getElementById('upiOrderSummaryWrap');
+  const upiOrderSummary = document.getElementById('upiOrderSummary');
+  const upiQuickFields = document.getElementById('upiQuickFields');
+  const upiQuickAmount = document.getElementById('upiQuickAmount');
+  const upiQuickNote = document.getElementById('upiQuickNote');
+  const upiQuickName = document.getElementById('upiQuickName');
+  const upiQuickPhone = document.getElementById('upiQuickPhone');
+  const upiQuickAddress = document.getElementById('upiQuickAddress');
+  const upiGeoBtn = document.getElementById('upiGeoBtn');
+  const upiGeoBtnLabel = document.getElementById('upiGeoBtnLabel');
+  const upiGeoStatus = document.getElementById('upiGeoStatus');
+  const upiUtrInput = document.getElementById('upiUtrInput');
+  const upiShotInput = document.getElementById('upiShotInput');
+  const upiShotLabel = document.getElementById('upiShotLabel');
+  const upiShotPreview = document.getElementById('upiShotPreview');
+  const upiShotThumb = document.getElementById('upiShotThumb');
+  const upiShotMeta = document.getElementById('upiShotMeta');
+  const upiModalAlert = document.getElementById('upiModalAlert');
+  const upiConfirmWaBtn = document.getElementById('upiConfirmWaBtn');
+  const upiSentPanel = document.getElementById('upiSentPanel');
+  const upiSentRef = document.getElementById('upiSentRef');
+  const upiReopenWaLink = document.getElementById('upiReopenWaLink');
+  const upiDoneBtn = document.getElementById('upiDoneBtn');
+  const payWithUpiBtn = document.getElementById('payWithUpiBtn');
+
+  let isUpiOpen = false;
+  let upiMode = 'cart';
+  let activeUpiRef = '';
+  let activeUpiAmount = 0;
+  let activeUpiCustomer = null;
+  let activeUpiLines = [];
+  let activeGeoMapsUrl = '';
+  let activeShotName = '';
+  let copyResetTimer = null;
+
+  function showUpiAlert(msg) {
+    if (!upiModalAlert) return;
+    if (!msg) {
+      upiModalAlert.textContent = '';
+      upiModalAlert.classList.add('is-hidden');
+      return;
+    }
+    upiModalAlert.textContent = msg;
+    upiModalAlert.classList.remove('is-hidden');
+  }
+
+  function updateUpiAmountDisplay(amountNum) {
+    const cleanAmt = Number.isFinite(amountNum) && amountNum > 0 ? Math.round(amountNum) : 0;
+    activeUpiAmount = cleanAmt;
+    if (upiModalAmount) {
+      upiModalAmount.textContent = cleanAmt > 0 ? formatINR(cleanAmt) : 'Custom ₹';
+    }
+    if (upiDeepLinkBtn) {
+      const params = new URLSearchParams({
+        pa: STORE_UPI_ID,
+        pn: 'Adarsh Video Games',
+        cu: 'INR',
+        tn: activeUpiRef ? `Order ${activeUpiRef}` : 'Adarsh Video Games Order'
+      });
+      if (cleanAmt > 0) params.set('am', String(cleanAmt));
+      upiDeepLinkBtn.href = `upi://pay?${params.toString()}`;
+    }
+  }
+
+  function openUpiVault(mode = 'cart') {
+    if (!upiPayModal || !upiBackdrop) return;
+    showUpiAlert('');
+    upiMode = mode;
+
+    const nowTag = String(Date.now()).slice(-4);
+    const randTag = String(Math.floor(10 + Math.random() * 89));
+    activeUpiRef = `AVG-${nowTag}-${randTag}`;
+    activeShotName = '';
+    if (upiRefBadge) upiRefBadge.textContent = `REF: ${activeUpiRef}`;
+    if (upiSentRef) upiSentRef.textContent = activeUpiRef;
+    if (upiUtrInput) upiUtrInput.value = '';
+    if (upiShotInput) upiShotInput.value = '';
+    if (upiShotLabel) upiShotLabel.textContent = 'Verify Payment Screenshot Here (Optional)';
+    if (upiShotPreview) upiShotPreview.classList.add('is-hidden');
+    if (upiFormWrap) upiFormWrap.classList.remove('is-hidden');
+    if (upiSentPanel) upiSentPanel.classList.add('is-hidden');
+
+    if (mode === 'cart') {
+      if (!cart.length) return;
+      clearCartAlert();
+      const customer = validateCheckoutCustomer({ requireEmail: false });
+      if (!customer) return;
+
+      activeUpiCustomer = customer;
+      let total = 0;
+      activeUpiLines = cart
+        .map((entry) => {
+          const p = STORE_CATALOG[entry.id];
+          if (!p) return null;
+          const lineAmt = p.priceINR * entry.qty;
+          total += lineAmt;
+          return `• ${p.name} ×${entry.qty} (${formatINR(lineAmt)})`;
+        })
+        .filter(Boolean);
+
+      if (upiOrderSummaryWrap) upiOrderSummaryWrap.classList.remove('is-hidden');
+      if (upiQuickFields) upiQuickFields.classList.add('is-hidden');
+      if (upiOrderSummary) {
+        upiOrderSummary.replaceChildren();
+        [
+          ...activeUpiLines,
+          `Customer: ${customer.name} · ${customer.phone}`,
+          customer.fulfillment === 'delivery'
+            ? `Ship to: ${customer.address}`
+            : 'Fulfillment: Jammu Store Pickup'
+        ].forEach((line) => {
+          const div = document.createElement('div');
+          div.textContent = line;
+          upiOrderSummary.appendChild(div);
+        });
+      }
+      updateUpiAmountDisplay(total);
+      setCartOpen(false);
+    } else {
+      activeUpiCustomer = null;
+      activeUpiLines = [];
+      if (upiOrderSummaryWrap) upiOrderSummaryWrap.classList.add('is-hidden');
+      if (upiQuickFields) upiQuickFields.classList.remove('is-hidden');
+      const typedAmt = upiQuickAmount ? Number.parseFloat(upiQuickAmount.value || '0') : 0;
+      updateUpiAmountDisplay(typedAmt);
+    }
+
+    isUpiOpen = true;
+    upiPayModal.classList.add('open');
+    upiBackdrop.classList.add('open');
+    upiPayModal.setAttribute('aria-hidden', 'false');
+    upiBackdrop.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('nav-open');
+    if (upiModalClose) upiModalClose.focus();
+  }
+
+  function closeUpiVault() {
+    if (!upiPayModal || !upiBackdrop) return;
+    isUpiOpen = false;
+    upiPayModal.classList.remove('open');
+    upiBackdrop.classList.remove('open');
+    upiPayModal.setAttribute('aria-hidden', 'true');
+    upiBackdrop.setAttribute('aria-hidden', 'true');
+    if (!links || !links.classList.contains('open')) {
+      document.body.classList.remove('nav-open');
+    }
+  }
+
+  if (payWithUpiBtn) {
+    payWithUpiBtn.addEventListener('click', () => openUpiVault('cart'));
+  }
+
+  document.querySelectorAll('[data-open-upi-quick]').forEach((btn) => {
+    btn.addEventListener('click', () => openUpiVault('quick'));
+  });
+
+  if (upiModalClose) upiModalClose.addEventListener('click', closeUpiVault);
+  if (upiBackdrop) upiBackdrop.addEventListener('click', closeUpiVault);
+  if (upiDoneBtn) upiDoneBtn.addEventListener('click', closeUpiVault);
+
+  if (upiQuickAmount) {
+    upiQuickAmount.addEventListener('input', () => {
+      if (upiMode === 'quick') {
+        updateUpiAmountDisplay(Number.parseFloat(upiQuickAmount.value || '0'));
+      }
+    });
+  }
+
+  if (upiCopyBtn) {
+    upiCopyBtn.addEventListener('click', async () => {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(STORE_UPI_ID);
+        }
+        upiCopyBtn.textContent = 'Copied ✓';
+        clearTimeout(copyResetTimer);
+        copyResetTimer = setTimeout(() => {
+          upiCopyBtn.textContent = 'Copy UPI';
+        }, 1600);
+      } catch {
+        upiCopyBtn.textContent = STORE_UPI_ID;
+      }
+    });
+  }
+
+  if (upiGeoBtn) {
+    upiGeoBtn.addEventListener('click', () => {
+      if (!navigator.geolocation) {
+        if (upiGeoStatus) upiGeoStatus.textContent = 'GPS not supported in this browser; address text will be sent.';
+        return;
+      }
+      if (upiGeoBtnLabel) upiGeoBtnLabel.textContent = 'Locating…';
+      upiGeoBtn.disabled = true;
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const lat = pos.coords.latitude.toFixed(6);
+          const lng = pos.coords.longitude.toFixed(6);
+          activeGeoMapsUrl = `https://maps.google.com/?q=${lat},${lng}`;
+          if (upiGeoBtnLabel) upiGeoBtnLabel.textContent = 'Location Pinned ✓';
+          if (upiGeoStatus) {
+            upiGeoStatus.textContent = `Live Maps pin attached (${lat}, ${lng})`;
+            upiGeoStatus.classList.add('is-pinned');
+          }
+          upiGeoBtn.disabled = false;
+        },
+        () => {
+          if (upiGeoBtnLabel) upiGeoBtnLabel.textContent = 'Retry GPS Pin';
+          if (upiGeoStatus) upiGeoStatus.textContent = 'Location permission denied — delivery address text will be used.';
+          upiGeoBtn.disabled = false;
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+      );
+    });
+  }
+
+  if (upiShotInput) {
+    upiShotInput.addEventListener('change', () => {
+      const file = upiShotInput.files && upiShotInput.files[0];
+      if (!file) return;
+      if (!file.type || !file.type.startsWith('image/')) {
+        showUpiAlert('Please select an image screenshot (PNG or JPG).');
+        return;
+      }
+      showUpiAlert('');
+      activeShotName = file.name.slice(0, 64);
+      if (upiShotLabel) upiShotLabel.textContent = `Selected: ${activeShotName}`;
+      if (upiShotMeta) upiShotMeta.textContent = `Verified (${activeShotName}) — attach inside WhatsApp chat`;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const result = String(reader.result || '');
+        if (upiShotThumb && /^data:image\//i.test(result)) {
+          upiShotThumb.src = result;
+        }
+        if (upiShotPreview) upiShotPreview.classList.remove('is-hidden');
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  if (upiConfirmWaBtn) {
+    upiConfirmWaBtn.addEventListener('click', () => {
+      showUpiAlert('');
+      let customer = activeUpiCustomer;
+      let orderLines = activeUpiLines;
+      let amountNum = activeUpiAmount;
+
+      if (upiMode === 'quick') {
+        const parsedAmt = upiQuickAmount ? Math.round(Number.parseFloat(upiQuickAmount.value || '0')) : 0;
+        if (!Number.isFinite(parsedAmt) || parsedAmt < 1 || parsedAmt > 500000) {
+          showUpiAlert('Enter a valid amount paid (₹1 – ₹5,00,000).');
+          if (upiQuickAmount) upiQuickAmount.focus();
+          return;
+        }
+        const itemNote = upiQuickNote ? upiQuickNote.value.trim() : '';
+        if (itemNote.length < 2) {
+          showUpiAlert('Please enter the item name or repair/service details.');
+          if (upiQuickNote) upiQuickNote.focus();
+          return;
+        }
+        customer = validateCheckoutCustomer({
+          nameEl: upiQuickName,
+          emailEl: null,
+          phoneEl: upiQuickPhone,
+          addressEl: upiQuickAddress,
+          fulfillment: 'pickup',
+          requireEmail: false,
+          requireAddressOnDelivery: false,
+          alertFn: showUpiAlert
+        });
+        if (!customer) return;
+        amountNum = parsedAmt;
+        orderLines = [`• ${itemNote} (${formatINR(amountNum)})`];
+      } else if (!customer || amountNum <= 0) {
+        showUpiAlert('Bag total or customer details missing.');
+        return;
+      }
+
+      const utrVal = upiUtrInput ? upiUtrInput.value.trim() : '';
+      const msgLines = [
+        '*ADARSH VIDEO GAMES · DIRECT UPI PAYMENT*',
+        `Order Ref: ${activeUpiRef}`,
+        `Amount Paid: ${formatINR(amountNum)}`,
+        `Paid To UPI: ${STORE_UPI_ID} (Manan Gupta)`,
+        `UTR / Txn Ref: ${utrVal || 'Attaching screenshot below'}`,
+        `Screenshot: ${activeShotName ? `${activeShotName} (attaching below)` : 'Attaching payment screenshot below'}`,
+        '',
+        '*ORDER ITEMS:*',
+        ...orderLines,
+        '',
+        '*CUSTOMER & LOCATION:*',
+        `Name: ${customer.name}`,
+        `Phone: ${customer.phone}`
+      ];
+      if (customer.email) msgLines.push(`Email: ${customer.email}`);
+      if (upiMode === 'quick') {
+        msgLines.push(`Address / Note: ${customer.address || 'Jammu Store Pickup'}`);
+      } else {
+        msgLines.push(
+          customer.fulfillment === 'delivery'
+            ? `Delivery Address: ${customer.address}`
+            : 'Fulfillment: Jammu Store Pickup'
+        );
+      }
+      if (activeGeoMapsUrl) {
+        msgLines.push(`Live GPS Location: ${activeGeoMapsUrl}`);
+      }
+      msgLines.push('', 'Please confirm once received!');
+
+      const waUrl = `https://wa.me/918899822334?text=${encodeURIComponent(msgLines.join('\n'))}`;
+      if (upiReopenWaLink) upiReopenWaLink.href = waUrl;
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
+
+      if (upiFormWrap) upiFormWrap.classList.add('is-hidden');
+      if (upiSentPanel) upiSentPanel.classList.remove('is-hidden');
+
+      if (upiMode === 'cart' && cart.length > 0) {
+        cart = [];
+        saveCart();
+        renderCart();
+      }
     });
   }
 
@@ -1381,6 +1761,10 @@
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      if (isUpiOpen) {
+        closeUpiVault();
+        return;
+      }
       if (isPolicyOpen) closePolicyModal();
       if (isCartOpen) setCartOpen(false);
     }
@@ -1411,10 +1795,10 @@
   function createActionButtons(p) {
     const actions = createEl('div', 'card-actions');
     if (p.priceType === 'quote') {
-      const waLink = createEl('a', 'btn-card btn-card-wa', 'Inquire on WhatsApp');
+      const waLink = createEl('a', 'btn-card btn-card-wa', 'WhatsApp');
       waLink.href =
-        'https://wa.me/918976359829?text=' +
-        encodeURIComponent(`Hi Adarsh Video Games, I would like a quote for ${p.name}.`);
+        'https://wa.me/918899822334?text=' +
+        encodeURIComponent(`Hi Adarsh Video Games, please share live price and availability for the ${p.name}.`);
       waLink.target = '_blank';
       waLink.rel = 'noopener noreferrer';
       actions.appendChild(waLink);
@@ -1560,7 +1944,8 @@
       'article',
       'game-card reveal visible' + (p.inStock === false ? ' is-out-of-stock' : '')
     );
-    article.setAttribute('data-delay', String((index % 3) + 1));
+    article.setAttribute('data-game-id', p.id);
+    article.setAttribute('data-delay', String((index % 4) + 1));
 
     const art = createEl('div', 'game-card-art');
     const imgSrc = safeAssetSrc(p.image);
@@ -1574,17 +1959,20 @@
     } else if (p.photoClass) {
       art.appendChild(createEl('div', 'game-art-photo ' + p.photoClass));
     }
+
+    const basePlatform = p.brand || 'PS5 · Xbox';
+    const pill = createEl(
+      'span',
+      'game-platform-pill',
+      p.inStock === false ? 'Out of Stock' : basePlatform
+    );
+    art.appendChild(pill);
     article.appendChild(art);
 
     const info = createEl('div', 'game-card-info');
-    const basePlatform = p.brand || 'PS5 / Series X';
-    const platText =
-      p.inStock === false
-        ? basePlatform + ' • Out of Stock'
-        : p.badgeText
-        ? basePlatform + ' • ' + p.badgeText
-        : basePlatform;
-    info.appendChild(createEl('span', 'game-platform', platText));
+    const metaText =
+      p.specLine || (p.badgeText ? `${basePlatform} · ${p.badgeText}` : `${basePlatform} · Physical Edition`);
+    info.appendChild(createEl('span', 'game-platform', metaText));
     info.appendChild(createEl('h3', 'game-card-title', p.name));
 
     const bottom = createEl('div', 'game-card-bottom');
@@ -1621,7 +2009,7 @@
       btn.type = 'button';
       btn.setAttribute('role', 'tab');
       btn.setAttribute('aria-selected', isSelected ? 'true' : 'false');
-      btn.setAttribute('data-console', p.id);
+      btn.setAttribute('data-console-tab', p.id);
       consoleTabsContainer.appendChild(btn);
     });
   }
