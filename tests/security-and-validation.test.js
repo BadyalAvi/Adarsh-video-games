@@ -87,6 +87,32 @@ test('Production config refuses missing MONGODB_URI, weak session secret, or mis
     }),
     /RAZORPAY_WEBHOOK_SECRET/i
   );
+
+  // Live mode without Razorpay keys must still refuse production startup
+  assert.throws(
+    () => createApp({
+      env: {
+        NODE_ENV: 'production',
+        MONGODB_URI: 'mongodb+srv://user:pass@cluster.example.net/db',
+        ADMIN_SESSION_SECRET: 'b'.repeat(48),
+        PAYMENT_MODE: 'live'
+      }
+    }),
+    /RAZORPAY_KEY_ID/i
+  );
+
+  // Test mode without Razorpay keys starts cleanly so Direct UPI & COD still work while awaiting keys
+  const unconfiguredRzpProd = createApp({
+    env: {
+      NODE_ENV: 'production',
+      MONGODB_URI: 'mongodb+srv://user:pass@cluster.example.net/db',
+      ADMIN_SESSION_SECRET: 'b'.repeat(48),
+      PAYMENT_MODE: 'test'
+    }
+  });
+  assert.equal(unconfiguredRzpProd.razorpay.getConfigState().configured, false);
+  assert.equal(unconfiguredRzpProd.razorpay.getConfigState().valid, true);
+  unconfiguredRzpProd.server.close();
 });
 
 test('Public static routes strictly block private files and path traversal', async () => {
