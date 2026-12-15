@@ -566,6 +566,21 @@ const DEFAULT_PRODUCTS = Object.freeze([
   }
 ]);
 
+const DEFAULT_SHIPPING_INR = {
+  'ps4-1tb': 220,
+  'psp-3000': 220,
+  'psp-2000': 150,
+  'psp-street': 190,
+  'xbox-wireless-ctrl': 90,
+  'xbox360-wireless-ctrl': 90,
+  'mario-light': 99,
+  'ps-icon-light': 99,
+  '8bit-retro': 90,
+  'xbox360-wired-ctrl': 90,
+  'psp-battery': 49,
+  'ps2-wireless-ctrl': 99
+};
+
 function stripCtrl(str) {
   return String(str || '').replace(/[\u0000-\u001F\u007F]/g, '').trim();
 }
@@ -583,7 +598,24 @@ function cloneProducts(list) {
   return JSON.parse(JSON.stringify(list));
 }
 
-function validateProductPayload(input, { isNew = false, existingIds = new Set(), rootDir = __dirname } = {}) {
+function withDefaultProductMetadata(item, index = 0, nowIso = new Date().toISOString()) {
+  const shippingINR = Number.isInteger(item.shippingINR)
+    ? item.shippingINR
+    : (DEFAULT_SHIPPING_INR[item.id] || 0);
+  return {
+    ...item,
+    shippingINR,
+    imagePublicId: typeof item.imagePublicId === 'string' && item.imagePublicId ? item.imagePublicId : null,
+    sortOrder: Number.isInteger(item.sortOrder) ? item.sortOrder : index,
+    createdAt: typeof item.createdAt === 'string' && item.createdAt ? item.createdAt : nowIso,
+    updatedAt: typeof item.updatedAt === 'string' && item.updatedAt ? item.updatedAt : nowIso
+  };
+}
+
+function validateProductPayload(
+  input,
+  { isNew = false, existingIds = new Set(), rootDir = __dirname, trustedImageValidator = null, existingRecord = null } = {}
+) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     return { error: 'Invalid product object.' };
   }
@@ -630,6 +662,19 @@ function validateProductPayload(input, { isNew = false, existingIds = new Set(),
     priceINR = parsedPrice;
   }
 
+  let shippingINR = 0;
+  if (input.shippingINR !== undefined && input.shippingINR !== null && input.shippingINR !== '') {
+    const parsedShip = Number(input.shippingINR);
+    if (!Number.isInteger(parsedShip) || parsedShip < 0 || parsedShip > 50000) {
+      return { error: 'Shipping charge must be a whole rupee amount between ₹0 and ₹50,000.' };
+    }
+    shippingINR = priceType === 'fixed' ? parsedShip : 0;
+  } else if (existingRecord && Number.isInteger(existingRecord.shippingINR)) {
+    shippingINR = priceType === 'fixed' ? existingRecord.shippingINR : 0;
+  } else if (Object.prototype.hasOwnProperty.call(DEFAULT_SHIPPING_INR, id) && priceType === 'fixed') {
+    shippingINR = DEFAULT_SHIPPING_INR[id];
+  }
+
   let mrpINR = null;
   if (input.mrpINR !== undefined && input.mrpINR !== null && input.mrpINR !== '') {
     const parsedMrp = Number(input.mrpINR);
@@ -644,10 +689,23 @@ function validateProductPayload(input, { isNew = false, existingIds = new Set(),
   const badgeText = stripCtrl(input.badgeText).slice(0, 32);
   const badgeStyle = ALLOWED_BADGE_STYLES.has(input.badgeStyle) ? input.badgeStyle : 'default';
 
-  let image = stripCtrl(input.image);
+  const image = stripCtrl(input.image);
+  let imagePublicId = null;
   if (image) {
-    if (!ALLOWED_IMAGE_RE.test(image) || image.includes('..') || !fs.existsSync(path.join(rootDir, image))) {
-      return { error: 'Selected image must be an existing file inside assets/.' };
+    const isLocalAsset =
+      ALLOWED_IMAGE_RE.test(image) &&
+      !image.includes('..') &&
+      fs.existsSync(path.join(rootDir, image));
+    const isTrustedCloud = typeof trustedImageValidator === 'function' && trustedImageValidator(image);
+
+    if (!isLocalAsset && !isTrustedCloud) {
+      return { error: 'Selected image must be an existing bundled asset or an uploaded store Cloudinary photo.' };
+    }
+    if (isTrustedCloud && typeof input.imagePublicId === 'string') {
+      const cleanPub = stripCtrl(input.imagePublicId).slice(0, 160);
+      if (/^[a-zA-Z0-9_\/-]+$/.test(cleanPub)) {
+        imagePublicId = cleanPub;
+      }
     }
   }
 
@@ -671,6 +729,13 @@ function validateProductPayload(input, { isNew = false, existingIds = new Set(),
       .filter(([k, v]) => k && v);
   }
 
+  const nowIso = new Date().toISOString();
+  const sortOrder = Number.isInteger(input.sortOrder)
+    ? input.sortOrder
+    : (existingRecord && Number.isInteger(existingRecord.sortOrder) ? existingRecord.sortOrder : 999);
+  const createdAt = existingRecord?.createdAt || (typeof input.createdAt === 'string' && input.createdAt ? input.createdAt : nowIso);
+  const updatedAt = nowIso;
+
   return {
     product: {
       id,
@@ -681,10 +746,12 @@ function validateProductPayload(input, { isNew = false, existingIds = new Set(),
       specLine,
       priceType,
       priceINR,
+      shippingINR,
       mrpINR,
       badgeText,
       badgeStyle,
       image,
+      imagePublicId,
       darkBlend,
       variantClass,
       photoClass,
@@ -695,12 +762,249 @@ function validateProductPayload(input, { isNew = false, existingIds = new Set(),
       featuredSpotlight,
       spotlightDesc,
       spotlightAskPrompt,
-      spotlightSpecs
+      spotlightSpecs,
+      sortOrder,
+      createdAt,
+      updatedAt
     }
   };
 }
 
-function createCatalogStore(rootDir = __dirname) {
+function listLocalAssetImages(assetsDir) {
+  if (!fs.existsSync(assetsDir)) return [];
+  return fs.readdirSync(assetsDir)
+    .filter((name) => /^[a-zA-Z0-9_-]+\.(png|jpe?g|webp)$/i.test(name))
+    .sort()
+    .map((name) => `assets/${name}`);
+}
+
+function formatINR(amount) {
+  return '₹' + Number(amount).toLocaleString('en-IN');
+}
+
+function buildCatalogPromptFromProducts(products, updatedAt) {
+  const visibleProducts = products.filter((p) => p.visible);
+  const lines = visibleProducts.map((p) => {
+    const stockTag = p.inStock ? 'In stock' : 'Currently Out of Stock';
+    const priceLabel = p.priceType === 'quote' ? 'Price on Request via WhatsApp (+91 88998 22334)' : formatINR(p.priceINR);
+    const mrpNote = p.mrpINR && p.priceType === 'fixed' ? ` (MRP ${formatINR(p.mrpINR)})` : '';
+    const shipNote = p.priceType === 'fixed' && p.shippingINR > 0 ? ` (+${formatINR(p.shippingINR)} delivery shipping; ₹0 store pickup)` : '';
+    return `- [${p.section}] ${p.name} (${p.brand}): ${priceLabel}${mrpNote}${shipNote} — ${stockTag}${p.specLine ? ` · ${p.specLine}` : ''}`;
+  });
+  return `\n\nLIVE STORE CATALOG SNAPSHOT (Authoritative current prices & stock as of ${updatedAt}):\n${lines.join('\n')}`;
+}
+
+function toPublicStorefrontPayload(products, updatedAt) {
+  const defaultIds = new Set(DEFAULT_PRODUCTS.map((d) => d.id));
+  return {
+    updatedAt,
+    products: products
+      .filter((p) => p.visible)
+      .map((p) => ({
+        ...p,
+        shippingINR: Number.isInteger(p.shippingINR) ? p.shippingINR : 0,
+        isDefault: defaultIds.has(p.id)
+      }))
+  };
+}
+
+function toCheckoutItem(found) {
+  if (!found || !found.visible || !found.inStock || found.priceType !== 'fixed' || found.priceINR <= 0) {
+    return null;
+  }
+  return {
+    id: found.id,
+    name: found.name,
+    brand: found.brand || '',
+    category: found.section === 'games' ? 'Game' : (found.section === 'consoles' ? 'Console' : 'Accessory'),
+    priceINR: found.priceINR,
+    shippingINR: Number.isInteger(found.shippingINR) ? found.shippingINR : 0
+  };
+}
+
+/**
+ * MongoDB-backed product catalogue store.
+ * Never overwrites existing records on startup and never silently falls back to local JSON.
+ */
+function createMongoCatalogStore({ getDb, rootDir = __dirname, trustedImageValidator = null } = {}) {
+  const assetsDir = path.join(rootDir, 'assets');
+
+  function stripMongoId(doc) {
+    if (!doc) return null;
+    const { _id, ...rest } = doc;
+    return rest;
+  }
+
+  async function fetchSortedProducts() {
+    const db = await getDb();
+    const docs = await db.collection('products')
+      .find({})
+      .sort({ sortOrder: 1, createdAt: 1, id: 1 })
+      .toArray();
+    return docs.map(stripMongoId);
+  }
+
+  function latestUpdatedAt(products) {
+    let latest = '';
+    for (const p of products) {
+      if (typeof p.updatedAt === 'string' && p.updatedAt > latest) latest = p.updatedAt;
+    }
+    return latest || new Date().toISOString();
+  }
+
+  async function getAllProducts() {
+    return fetchSortedProducts();
+  }
+
+  async function getUpdatedAt() {
+    const products = await fetchSortedProducts();
+    return latestUpdatedAt(products);
+  }
+
+  async function getCheckoutItem(id) {
+    const cleanId = stripCtrl(id).toLowerCase();
+    if (!cleanId) return null;
+    const db = await getDb();
+    const found = await db.collection('products').findOne({ id: cleanId });
+    return toCheckoutItem(stripMongoId(found));
+  }
+
+  async function getPublicStorefront() {
+    const products = await fetchSortedProducts();
+    return toPublicStorefrontPayload(products, latestUpdatedAt(products));
+  }
+
+  async function buildDynamicCatalogPrompt() {
+    const products = await fetchSortedProducts();
+    return buildCatalogPromptFromProducts(products, latestUpdatedAt(products));
+  }
+
+  async function upsertProduct(payload) {
+    const db = await getDb();
+    const col = db.collection('products');
+    const requestedId = typeof payload?.id === 'string' ? stripCtrl(payload.id).toLowerCase() : '';
+    const existing = requestedId ? stripMongoId(await col.findOne({ id: requestedId })) : null;
+    const isNew = !existing;
+
+    const allDocs = await col.find({}, { projection: { id: 1, sortOrder: 1 } }).toArray();
+    const existingIds = new Set(allDocs.map((d) => d.id));
+    const maxSort = allDocs.reduce((m, d) => (Number.isInteger(d.sortOrder) && d.sortOrder > m ? d.sortOrder : m), -1);
+
+    const mergedPayload = isNew
+      ? { ...payload, sortOrder: Number.isInteger(payload?.sortOrder) ? payload.sortOrder : maxSort + 1 }
+      : { ...existing, ...payload, id: existing.id, sortOrder: existing.sortOrder };
+
+    const checked = validateProductPayload(mergedPayload, {
+      isNew,
+      existingIds,
+      rootDir,
+      trustedImageValidator,
+      existingRecord: existing
+    });
+    if (checked.error) return { error: checked.error };
+
+    await col.replaceOne({ id: checked.product.id }, checked.product, { upsert: true });
+    return { product: checked.product, created: isNew, updatedAt: checked.product.updatedAt };
+  }
+
+  async function deleteProduct(id) {
+    const cleanId = stripCtrl(id).toLowerCase();
+    if (!cleanId) return { error: 'Invalid product ID.' };
+    const db = await getDb();
+    const col = db.collection('products');
+    const count = await col.countDocuments();
+    if (count <= 1) return { error: 'Cannot delete the last remaining product.' };
+    const deleted = await col.findOneAndDelete({ id: cleanId });
+    const removed = deleted?.value || deleted;
+    if (!removed || !removed.id) return { error: 'Product not found.' };
+    return { deleted: removed.id, updatedAt: new Date().toISOString() };
+  }
+
+  async function importProducts(list) {
+    if (!Array.isArray(list) || list.length === 0 || list.length > 120) {
+      return { error: 'Import payload must contain between 1 and 120 products.' };
+    }
+    const next = [];
+    const seen = new Set();
+    for (let i = 0; i < list.length; i++) {
+      const item = list[i];
+      const checked = validateProductPayload(
+        { ...item, sortOrder: Number.isInteger(item?.sortOrder) ? item.sortOrder : i },
+        { isNew: true, existingIds: seen, rootDir, trustedImageValidator }
+      );
+      if (checked.error) {
+        return { error: `Invalid item "${stripCtrl(item?.name) || 'unknown'}": ${checked.error}` };
+      }
+      seen.add(checked.product.id);
+      next.push(checked.product);
+    }
+
+    const db = await getDb();
+    const col = db.collection('products');
+    const ids = next.map((p) => p.id);
+    const ops = next.map((product) => ({
+      replaceOne: {
+        filter: { id: product.id },
+        replacement: product,
+        upsert: true
+      }
+    }));
+    await col.bulkWrite(ops, { ordered: true });
+    await col.deleteMany({ id: { $nin: ids } });
+    return { count: next.length, updatedAt: new Date().toISOString() };
+  }
+
+  async function resetToDefaults() {
+    const nowIso = new Date().toISOString();
+    const defaults = DEFAULT_PRODUCTS.map((item, idx) => withDefaultProductMetadata(item, idx, nowIso));
+    const db = await getDb();
+    const col = db.collection('products');
+    const ids = defaults.map((p) => p.id);
+    const ops = defaults.map((product) => ({
+      replaceOne: {
+        filter: { id: product.id },
+        replacement: product,
+        upsert: true
+      }
+    }));
+    await col.bulkWrite(ops, { ordered: true });
+    await col.deleteMany({ id: { $nin: ids } });
+    return { count: defaults.length, updatedAt: nowIso };
+  }
+
+  async function listAssetImages() {
+    const localAssets = listLocalAssetImages(assetsDir);
+    try {
+      const products = await fetchSortedProducts();
+      const cloudImages = products
+        .map((p) => p.image)
+        .filter((img) => typeof img === 'string' && img.startsWith('https://'));
+      return Array.from(new Set([...localAssets, ...cloudImages]));
+    } catch {
+      return localAssets;
+    }
+  }
+
+  return {
+    mode: 'mongodb',
+    getAllProducts,
+    getUpdatedAt,
+    getCheckoutItem,
+    getPublicStorefront,
+    buildDynamicCatalogPrompt,
+    upsertProduct,
+    deleteProduct,
+    importProducts,
+    resetToDefaults,
+    listAssetImages
+  };
+}
+
+/**
+ * Local JSON catalog store for explicit offline development/testing only.
+ * Must never be used as a silent fallback in production.
+ */
+function createCatalogStore(rootDir = __dirname, { trustedImageValidator = null } = {}) {
   const dataDir = process.env.DATA_DIR
     ? path.resolve(process.env.DATA_DIR)
     : path.join(rootDir, 'data');
@@ -710,7 +1014,7 @@ function createCatalogStore(rootDir = __dirname) {
   let state = {
     version: 1,
     updatedAt: new Date().toISOString(),
-    products: cloneProducts(DEFAULT_PRODUCTS)
+    products: DEFAULT_PRODUCTS.map((p, idx) => withDefaultProductMetadata(p, idx))
   };
 
   function persist() {
@@ -731,8 +1035,12 @@ function createCatalogStore(rootDir = __dirname) {
       if (raw && Array.isArray(raw.products) && raw.products.length > 0) {
         const sanitized = [];
         const seen = new Set();
-        for (const item of raw.products) {
-          const checked = validateProductPayload(item, { isNew: false, existingIds: seen, rootDir });
+        for (let i = 0; i < raw.products.length; i++) {
+          const item = raw.products[i];
+          const checked = validateProductPayload(
+            { ...item, sortOrder: Number.isInteger(item?.sortOrder) ? item.sortOrder : i },
+            { isNew: false, existingIds: seen, rootDir, trustedImageValidator }
+          );
           if (checked.product && !seen.has(checked.product.id)) {
             seen.add(checked.product.id);
             sanitized.push(checked.product);
@@ -753,74 +1061,54 @@ function createCatalogStore(rootDir = __dirname) {
     state = {
       version: 1,
       updatedAt: new Date().toISOString(),
-      products: cloneProducts(DEFAULT_PRODUCTS)
+      products: DEFAULT_PRODUCTS.map((p, idx) => withDefaultProductMetadata(p, idx))
     };
     persist();
   }
 
   load();
 
-  function getAllProducts() {
+  async function getAllProducts() {
     return cloneProducts(state.products);
   }
 
-  function getUpdatedAt() {
+  async function getUpdatedAt() {
     return state.updatedAt;
   }
 
-  function getCheckoutItem(id) {
-    const found = state.products.find((p) => p.id === id);
-    if (!found || !found.visible || !found.inStock || found.priceType !== 'fixed' || found.priceINR <= 0) {
-      return null;
-    }
-    return {
-      id: found.id,
-      name: found.name,
-      category: found.section === 'games' ? 'Game' : (found.section === 'consoles' ? 'Console' : 'Accessory'),
-      priceINR: found.priceINR
-    };
+  async function getCheckoutItem(id) {
+    const cleanId = stripCtrl(id).toLowerCase();
+    const found = state.products.find((p) => p.id === cleanId);
+    return toCheckoutItem(found);
   }
 
-  function getPublicStorefront() {
-    return {
-      updatedAt: state.updatedAt,
-      products: state.products
-        .filter((p) => p.visible)
-        .map((p) => ({
-          ...p,
-          isDefault: DEFAULT_PRODUCTS.some((d) => d.id === p.id)
-        }))
-    };
+  async function getPublicStorefront() {
+    return toPublicStorefrontPayload(state.products, state.updatedAt);
   }
 
-  function formatINR(amount) {
-    return '₹' + Number(amount).toLocaleString('en-IN');
+  async function buildDynamicCatalogPrompt() {
+    return buildCatalogPromptFromProducts(state.products, state.updatedAt);
   }
 
-  function buildDynamicCatalogPrompt() {
-    const visibleProducts = state.products.filter((p) => p.visible);
-    const lines = visibleProducts.map((p) => {
-      const stockTag = p.inStock ? 'In stock' : 'Currently Out of Stock';
-      const priceLabel = p.priceType === 'quote' ? 'Price on Request via WhatsApp (+91 88998 22334)' : formatINR(p.priceINR);
-      const mrpNote = p.mrpINR && p.priceType === 'fixed' ? ` (MRP ${formatINR(p.mrpINR)})` : '';
-      return `- [${p.section}] ${p.name} (${p.brand}): ${priceLabel}${mrpNote} — ${stockTag}${p.specLine ? ` · ${p.specLine}` : ''}`;
-    });
-    return `\n\nLIVE STORE CATALOG SNAPSHOT (Authoritative current prices & stock as of ${state.updatedAt}):\n${lines.join('\n')}`;
-  }
-
-  function upsertProduct(payload) {
+  async function upsertProduct(payload) {
     const existingIdx = typeof payload?.id === 'string'
       ? state.products.findIndex((p) => p.id === payload.id.trim().toLowerCase())
       : -1;
     const isNew = existingIdx === -1;
     const existingIds = new Set(state.products.map((p) => p.id));
+    const existing = isNew ? null : state.products[existingIdx];
 
-    if (!isNew) {
-      const current = state.products[existingIdx];
-      payload = { ...current, ...payload, id: current.id };
-    }
+    const mergedPayload = isNew
+      ? { ...payload, sortOrder: state.products.length }
+      : { ...existing, ...payload, id: existing.id, sortOrder: existing.sortOrder };
 
-    const res = validateProductPayload(payload, { isNew, existingIds, rootDir });
+    const res = validateProductPayload(mergedPayload, {
+      isNew,
+      existingIds,
+      rootDir,
+      trustedImageValidator,
+      existingRecord: existing
+    });
     if (res.error) return { error: res.error };
 
     if (isNew) {
@@ -828,12 +1116,12 @@ function createCatalogStore(rootDir = __dirname) {
     } else {
       state.products[existingIdx] = res.product;
     }
-    state.updatedAt = new Date().toISOString();
+    state.updatedAt = res.product.updatedAt;
     persist();
     return { product: res.product, created: isNew, updatedAt: state.updatedAt };
   }
 
-  function deleteProduct(id) {
+  async function deleteProduct(id) {
     const cleanId = stripCtrl(id).toLowerCase();
     const idx = state.products.findIndex((p) => p.id === cleanId);
     if (idx === -1) return { error: 'Product not found.' };
@@ -844,14 +1132,18 @@ function createCatalogStore(rootDir = __dirname) {
     return { deleted: removed.id, updatedAt: state.updatedAt };
   }
 
-  function importProducts(list) {
+  async function importProducts(list) {
     if (!Array.isArray(list) || list.length === 0 || list.length > 120) {
       return { error: 'Import payload must contain between 1 and 120 products.' };
     }
     const next = [];
     const seen = new Set();
-    for (const item of list) {
-      const checked = validateProductPayload(item, { isNew: true, existingIds: seen, rootDir });
+    for (let i = 0; i < list.length; i++) {
+      const item = list[i];
+      const checked = validateProductPayload(
+        { ...item, sortOrder: i },
+        { isNew: true, existingIds: seen, rootDir, trustedImageValidator }
+      );
       if (checked.error) {
         return { error: `Invalid item "${stripCtrl(item?.name) || 'unknown'}": ${checked.error}` };
       }
@@ -864,66 +1156,27 @@ function createCatalogStore(rootDir = __dirname) {
     return { count: next.length, updatedAt: state.updatedAt };
   }
 
-  function resetToDefaults() {
+  async function resetToDefaults() {
+    const nowIso = new Date().toISOString();
     state = {
       version: 1,
-      updatedAt: new Date().toISOString(),
-      products: cloneProducts(DEFAULT_PRODUCTS)
+      updatedAt: nowIso,
+      products: DEFAULT_PRODUCTS.map((p, idx) => withDefaultProductMetadata(p, idx, nowIso))
     };
     persist();
     return { count: state.products.length, updatedAt: state.updatedAt };
   }
 
-  function listAssetImages() {
-    if (!fs.existsSync(assetsDir)) return [];
-    return fs.readdirSync(assetsDir)
-      .filter((name) => /^[a-zA-Z0-9_-]+\.(png|jpe?g|webp)$/i.test(name))
-      .sort()
-      .map((name) => `assets/${name}`);
-  }
-
-  function saveUploadedImage(filename, base64Data) {
-    if (typeof base64Data !== 'string' || !base64Data.trim()) {
-      return { error: 'Image file data is required.' };
-    }
-
-    const stripped = base64Data.replace(/^data:image\/[a-z0-9.+-]+;base64,/i, '').replace(/\s+/g, '');
-    if (stripped.length > 2_800_000) {
-      return { error: 'Image is too large (maximum 2 MB).' };
-    }
-
-    let buf;
-    try {
-      buf = Buffer.from(stripped, 'base64');
-    } catch {
-      return { error: 'Invalid base64 image encoding.' };
-    }
-
-    if (buf.length < 16 || buf.length > 2 * 1024 * 1024) {
-      return { error: 'Image must be between 16 bytes and 2 MB.' };
-    }
-
-    let ext = null;
-    if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4E && buf[3] === 0x47) {
-      ext = 'png';
-    } else if (buf[0] === 0xFF && buf[1] === 0xD8 && buf[2] === 0xFF) {
-      ext = 'jpg';
-    } else if (buf.subarray(0, 4).toString('ascii') === 'RIFF' && buf.subarray(8, 12).toString('ascii') === 'WEBP') {
-      ext = 'webp';
-    }
-
-    if (!ext) {
-      return { error: 'Only valid PNG, JPG, or WebP images are supported.' };
-    }
-
-    const baseStem = slugifyProductId(String(filename || '').replace(/\.[^.]+$/, '')).slice(0, 24) || 'item';
-    const safeName = `custom-${baseStem}-${crypto.randomBytes(4).toString('hex')}.${ext}`;
-    fs.mkdirSync(assetsDir, { recursive: true });
-    fs.writeFileSync(path.join(assetsDir, safeName), buf);
-    return { path: `assets/${safeName}` };
+  async function listAssetImages() {
+    const localAssets = listLocalAssetImages(assetsDir);
+    const cloudImages = state.products
+      .map((p) => p.image)
+      .filter((img) => typeof img === 'string' && img.startsWith('https://'));
+    return Array.from(new Set([...localAssets, ...cloudImages]));
   }
 
   return {
+    mode: 'local_file',
     getAllProducts,
     getUpdatedAt,
     getCheckoutItem,
@@ -933,13 +1186,15 @@ function createCatalogStore(rootDir = __dirname) {
     deleteProduct,
     importProducts,
     resetToDefaults,
-    listAssetImages,
-    saveUploadedImage
+    listAssetImages
   };
 }
 
 module.exports = {
   DEFAULT_PRODUCTS,
+  DEFAULT_SHIPPING_INR,
   createCatalogStore,
-  validateProductPayload
+  createMongoCatalogStore,
+  validateProductPayload,
+  withDefaultProductMetadata
 };

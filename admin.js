@@ -56,6 +56,7 @@
   const fieldPriceType = document.getElementById('fieldPriceType');
   const fieldPrice = document.getElementById('fieldPrice');
   const fieldMrp = document.getElementById('fieldMrp');
+  const fieldShipping = document.getElementById('fieldShipping');
   const fieldBadgeText = document.getElementById('fieldBadgeText');
   const fieldBadgeStyle = document.getElementById('fieldBadgeStyle');
   const fieldImageSelect = document.getElementById('fieldImageSelect');
@@ -72,13 +73,83 @@
   const spotlightFields = document.getElementById('spotlightFields');
   const fixedPriceGroup = document.getElementById('fixedPriceGroup');
   const mrpGroup = document.getElementById('mrpGroup');
+  const shippingGroup = document.getElementById('shippingGroup');
   const adminToast = document.getElementById('adminToast');
+
+  const viewTabs = document.querySelectorAll('[data-admin-view]');
+  const productsView = document.getElementById('productsView');
+  const ordersView = document.getElementById('ordersView');
+  const orderFilterTabs = document.querySelectorAll('[data-order-filter]');
+  const orderSearchInput = document.getElementById('orderSearchInput');
+  const refreshOrdersBtn = document.getElementById('refreshOrdersBtn');
+  const exportOrdersBtn = document.getElementById('exportOrdersBtn');
+  const adminOrderList = document.getElementById('adminOrderList');
+
+  const ordStatTotal = document.getElementById('ordStatTotal');
+  const ordStatPaid = document.getElementById('ordStatPaid');
+  const ordStatPendingVerify = document.getElementById('ordStatPendingVerify');
+  const ordStatCod = document.getElementById('ordStatCod');
+  const ordStatPendingFulfil = document.getElementById('ordStatPendingFulfil');
+  const ordStatShipped = document.getElementById('ordStatShipped');
+  const ordStatCompleted = document.getElementById('ordStatCompleted');
+  const ordStatCancelled = document.getElementById('ordStatCancelled');
+  const ordStatRefunded = document.getElementById('ordStatRefunded');
+
+  const orderModalBackdrop = document.getElementById('orderModalBackdrop');
+  const orderModal = document.getElementById('orderModal');
+  const orderModalTitle = document.getElementById('orderModalTitle');
+  const orderModalCloseBtn = document.getElementById('orderModalCloseBtn');
+  const orderDetailMeta = document.getElementById('orderDetailMeta');
+  const orderDetailCustomer = document.getElementById('orderDetailCustomer');
+  const orderDetailItems = document.getElementById('orderDetailItems');
+  const orderDetailPayment = document.getElementById('orderDetailPayment');
+  const orderReceiptViewer = document.getElementById('orderReceiptViewer');
+  const loadPrivateReceiptBtn = document.getElementById('loadPrivateReceiptBtn');
+  const orderPrivateReceiptImg = document.getElementById('orderPrivateReceiptImg');
+  const razorpayReconcileBox = document.getElementById('razorpayReconcileBox');
+  const reconcileOrderBtn = document.getElementById('reconcileOrderBtn');
+  const manualVerifyBox = document.getElementById('manualVerifyBox');
+  const orderUtrInput = document.getElementById('orderUtrInput');
+  const orderPaymentNoteInput = document.getElementById('orderPaymentNoteInput');
+  const markManualPaidBtn = document.getElementById('markManualPaidBtn');
+  const updateOrderUtrBtn = document.getElementById('updateOrderUtrBtn');
+  const markManualFailedBtn = document.getElementById('markManualFailedBtn');
+  const orderFulfilmentSelect = document.getElementById('orderFulfilmentSelect');
+  const orderFulfilmentNote = document.getElementById('orderFulfilmentNote');
+  const updateFulfilmentBtn = document.getElementById('updateFulfilmentBtn');
+  const orderAuditList = document.getElementById('orderAuditList');
+  const orderModalAlert = document.getElementById('orderModalAlert');
 
   let products = [];
   let assetsList = [];
+  let ordersList = [];
+  let orderStats = {};
+  let activeView = 'products';
   let activeSection = 'all';
   let searchQuery = '';
+  let activeOrderFilter = 'all';
+  let orderSearchQuery = '';
+  let activeOrder = null;
+  let activeReceiptBlobUrl = null;
   let toastTimer = null;
+
+  function toImageUrl(src) {
+    if (!src) return '';
+    return /^https:\/\//i.test(src) ? src : '/' + src.replace(/^\/+/, '');
+  }
+
+  function formatAssetLabel(src) {
+    if (!src) return '';
+    if (/^https:\/\/res\.cloudinary\.com\//i.test(src)) {
+      const last = src.split('/').pop() || 'cloudinary-image';
+      return `Cloudinary: ${last}`;
+    }
+    return src.replace(/^assets\//, '');
+  }
+
+  function formatINR(amount) {
+    return '₹' + Number(amount || 0).toLocaleString('en-IN');
+  }
 
   function showToast(msg) {
     if (!adminToast) return;
@@ -145,6 +216,7 @@
     const isQuote = fieldPriceType.value === 'quote';
     fixedPriceGroup.classList.toggle('is-hidden', isQuote);
     mrpGroup.classList.toggle('is-hidden', isQuote);
+    if (shippingGroup) shippingGroup.classList.toggle('is-hidden', isQuote);
   }
 
   function syncSpotlightVisibility() {
@@ -159,21 +231,22 @@
     emptyOpt.textContent = 'No image (text card)';
     fieldImageSelect.appendChild(emptyOpt);
 
-    assetsList.forEach((imgPath) => {
+    const list = Array.from(new Set(selectedImg ? [...assetsList, selectedImg] : assetsList));
+    list.forEach((imgPath) => {
       const opt = document.createElement('option');
       opt.value = imgPath;
-      opt.textContent = imgPath.replace(/^assets\//, '');
+      opt.textContent = formatAssetLabel(imgPath);
       fieldImageSelect.appendChild(opt);
     });
 
-    fieldImageSelect.value = assetsList.includes(selectedImg) ? selectedImg : '';
+    fieldImageSelect.value = list.includes(selectedImg) ? selectedImg : '';
     syncImagePreview();
   }
 
   function syncImagePreview() {
     const val = fieldImageSelect.value;
     if (val) {
-      fieldImagePreview.src = '/' + val;
+      fieldImagePreview.src = toImageUrl(val);
       fieldImagePreview.classList.remove('is-hidden');
       fieldImagePlaceholder.classList.add('is-hidden');
     } else {
@@ -215,7 +288,7 @@
       thumb.className = 'row-thumb';
       if (p.image) {
         const img = document.createElement('img');
-        img.src = '/' + p.image;
+        img.src = toImageUrl(p.image);
         img.alt = p.name;
         img.loading = 'lazy';
         thumb.appendChild(img);
@@ -407,6 +480,7 @@
       fieldPriceType.value = product.priceType || 'fixed';
       fieldPrice.value = product.priceINR ? String(product.priceINR) : '';
       fieldMrp.value = product.mrpINR ? String(product.mrpINR) : '';
+      if (fieldShipping) fieldShipping.value = Number.isInteger(product.shippingINR) ? String(product.shippingINR) : '0';
       fieldBadgeText.value = product.badgeText || '';
       fieldBadgeStyle.value = product.badgeStyle || 'default';
       syncAssetDropdown(product.image || '');
@@ -426,6 +500,7 @@
       fieldPriceType.value = 'fixed';
       fieldPrice.value = '';
       fieldMrp.value = '';
+      if (fieldShipping) fieldShipping.value = '0';
       fieldBadgeText.value = 'New';
       fieldBadgeStyle.value = 'green';
       syncAssetDropdown('');
@@ -472,7 +547,7 @@
       }
       if (status.authenticated) {
         setLoggedIn(true);
-        await loadCatalog();
+        await Promise.all([loadCatalog(), loadOrders()]);
       } else {
         setLoggedIn(false);
       }
@@ -494,7 +569,7 @@
       });
       adminPasswordInput.value = '';
       setLoggedIn(true);
-      await loadCatalog();
+      await Promise.all([loadCatalog(), loadOrders()]);
     } catch (err) {
       showAlert(loginAlert, err.message);
     } finally {
@@ -556,7 +631,7 @@
         assetsList.sort();
       }
       syncAssetDropdown(res.path);
-      uploadStatus.textContent = `Uploaded: ${res.path.replace(/^assets\//, '')}`;
+      uploadStatus.textContent = `Uploaded (${res.storage || 'stored'}): ${formatAssetLabel(res.path)}`;
     } catch (err) {
       uploadStatus.textContent = err.message;
     } finally {
@@ -581,6 +656,9 @@
         priceType: fieldPriceType.value,
         priceINR: fieldPriceType.value === 'fixed' ? Number.parseInt(fieldPrice.value, 10) : 0,
         mrpINR: fieldPriceType.value === 'fixed' && fieldMrp.value.trim() ? Number.parseInt(fieldMrp.value, 10) : null,
+        shippingINR: fieldPriceType.value === 'fixed' && fieldShipping && fieldShipping.value.trim()
+          ? Number.parseInt(fieldShipping.value, 10)
+          : 0,
         badgeText: fieldBadgeText.value.trim(),
         badgeStyle: fieldBadgeStyle.value,
         image: fieldImageSelect.value,
@@ -642,9 +720,445 @@
     }
   });
 
+  /* ---- Orders Management ---- */
+  function setAdminView(nextView) {
+    activeView = nextView === 'orders' ? 'orders' : 'products';
+    viewTabs.forEach((tab) => {
+      const match = tab.getAttribute('data-admin-view') === activeView;
+      tab.classList.toggle('is-active', match);
+      tab.setAttribute('aria-selected', String(match));
+    });
+    if (productsView) productsView.classList.toggle('is-hidden', activeView !== 'products');
+    if (ordersView) ordersView.classList.toggle('is-hidden', activeView !== 'orders');
+    if (activeView === 'orders') {
+      loadOrders().catch((err) => showAlert(globalAlert, err.message));
+    }
+  }
+
+  viewTabs.forEach((tab) => {
+    tab.addEventListener('click', () => setAdminView(tab.getAttribute('data-admin-view')));
+  });
+
+  function renderOrderStats() {
+    const s = orderStats || {};
+    if (ordStatTotal) ordStatTotal.textContent = String(s.total || 0);
+    if (ordStatPaid) ordStatPaid.textContent = String(s.paid || 0);
+    if (ordStatPendingVerify) ordStatPendingVerify.textContent = String(s.pendingVerification || 0);
+    if (ordStatCod) ordStatCod.textContent = String(s.cod || 0);
+    if (ordStatPendingFulfil) ordStatPendingFulfil.textContent = String(s.pendingFulfilment || 0);
+    if (ordStatShipped) ordStatShipped.textContent = String(s.shipped || 0);
+    if (ordStatCompleted) ordStatCompleted.textContent = String(s.completed || 0);
+    if (ordStatCancelled) ordStatCancelled.textContent = String(s.cancelled || 0);
+    if (ordStatRefunded) ordStatRefunded.textContent = String(s.refunded || 0);
+  }
+
+  function formatMethodLabel(method) {
+    if (method === 'razorpay') return 'Razorpay';
+    if (method === 'manual_upi') return 'Manual UPI QR';
+    if (method === 'cod') return 'COD';
+    return method || 'Order';
+  }
+
+  function renderOrderList() {
+    renderOrderStats();
+    if (!adminOrderList) return;
+    adminOrderList.replaceChildren();
+
+    if (!ordersList.length) {
+      const empty = document.createElement('div');
+      empty.className = 'summary-bar';
+      empty.textContent = 'No orders match this filter.';
+      adminOrderList.appendChild(empty);
+      return;
+    }
+
+    ordersList.forEach((o) => {
+      const row = document.createElement('article');
+      row.className = 'order-row';
+
+      const idCol = document.createElement('div');
+      const idLine = document.createElement('div');
+      idLine.className = 'order-id-line';
+      const code = document.createElement('span');
+      code.className = 'order-id-code';
+      code.textContent = o.orderId;
+      const methodBadge = document.createElement('span');
+      methodBadge.className = 'status-pill';
+      methodBadge.textContent = formatMethodLabel(o.paymentMethod);
+      idLine.append(code, methodBadge);
+      const timeLine = document.createElement('div');
+      timeLine.className = 'order-meta-sub';
+      timeLine.textContent = `${new Date(o.createdAt).toLocaleString()} · ${(o.items || []).reduce((n, i) => n + (i.qty || 1), 0)} item(s)`;
+      idCol.append(idLine, timeLine);
+
+      const custCol = document.createElement('div');
+      const cname = document.createElement('div');
+      cname.className = 'row-title';
+      cname.textContent = `${o.customer?.name || 'Customer'} · ${o.customer?.phone || ''}`;
+      const csub = document.createElement('div');
+      csub.className = 'row-sub';
+      csub.textContent = o.customer?.fulfillment === 'delivery'
+        ? `Delivery (${o.customer?.pinCode || 'PIN missing'}) · ${o.customer?.address || ''}`
+        : 'Jammu Store Pickup';
+      custCol.append(cname, csub);
+
+      const statusCol = document.createElement('div');
+      statusCol.className = 'status-pills';
+      const payPill = document.createElement('span');
+      payPill.className = `status-pill status-pill--${o.paymentStatus || 'pending'}`;
+      payPill.textContent = `Pay: ${(o.paymentStatus || 'pending').replace('_', ' ')}`;
+      const fulPill = document.createElement('span');
+      fulPill.className = `status-pill status-pill--${o.fulfilmentStatus || 'pending'}`;
+      fulPill.textContent = `Order: ${o.fulfilmentStatus || 'pending'}`;
+      statusCol.append(payPill, fulPill);
+
+      const rightCol = document.createElement('div');
+      rightCol.className = 'row-controls';
+      const amt = document.createElement('div');
+      amt.className = 'order-amount-col';
+      const totalEl = document.createElement('div');
+      totalEl.className = 'order-total-val';
+      totalEl.textContent = formatINR(o.totalINR);
+      amt.appendChild(totalEl);
+
+      const viewBtn = document.createElement('button');
+      viewBtn.type = 'button';
+      viewBtn.className = 'btn btn-ghost';
+      viewBtn.textContent = 'Manage';
+      viewBtn.addEventListener('click', () => openOrderModal(o.orderId));
+
+      rightCol.append(amt, viewBtn);
+      row.append(idCol, custCol, statusCol, rightCol);
+      adminOrderList.appendChild(row);
+    });
+  }
+
+  async function loadOrders() {
+    const params = new URLSearchParams({
+      filter: activeOrderFilter,
+      search: orderSearchQuery
+    });
+    const data = await apiJson(`/api/admin/orders?${params.toString()}`, { method: 'GET' });
+    orderStats = data.stats || {};
+    ordersList = Array.isArray(data.orders) ? data.orders : [];
+    renderOrderList();
+  }
+
+  function clearReceiptBlob() {
+    if (activeReceiptBlobUrl) {
+      URL.revokeObjectURL(activeReceiptBlobUrl);
+      activeReceiptBlobUrl = null;
+    }
+    if (orderPrivateReceiptImg) {
+      orderPrivateReceiptImg.removeAttribute('src');
+      orderPrivateReceiptImg.classList.add('is-hidden');
+    }
+  }
+
+  function populateOrderModal(o) {
+    activeOrder = o;
+    clearReceiptBlob();
+    showAlert(orderModalAlert, '');
+    if (orderModalTitle) orderModalTitle.textContent = `Order ${o.orderId}`;
+
+    if (orderDetailMeta) {
+      orderDetailMeta.replaceChildren();
+      [
+        ['Method', formatMethodLabel(o.paymentMethod)],
+        ['Payment Status', (o.paymentStatus || 'pending').replace('_', ' ')],
+        ['Fulfilment Status', o.fulfilmentStatus || 'pending'],
+        ['Payable Total', formatINR(o.totalINR)],
+        ['Created', new Date(o.createdAt).toLocaleString()],
+        ['Confirmed At', o.paymentConfirmedAt ? new Date(o.paymentConfirmedAt).toLocaleString() : 'Not yet']
+      ].forEach(([k, v]) => {
+        const box = document.createElement('div');
+        box.className = 'order-detail-stat';
+        const s = document.createElement('span');
+        s.textContent = k;
+        const st = document.createElement('strong');
+        st.textContent = String(v);
+        box.append(s, st);
+        orderDetailMeta.appendChild(box);
+      });
+    }
+
+    if (orderDetailCustomer) {
+      orderDetailCustomer.replaceChildren();
+      const lines = [
+        `Name: ${o.customer?.name || '—'}`,
+        `Phone / WhatsApp: ${o.customer?.phone || '—'}`,
+        ...(o.customer?.email ? [`Email: ${o.customer.email}`] : []),
+        `Fulfilment: ${o.customer?.fulfillment === 'delivery' ? 'Pan-India Delivery' : 'Jammu Store Pickup'}`,
+        ...(o.customer?.address ? [`Address: ${o.customer.address}`] : []),
+        ...(o.customer?.pinCode ? [`PIN Code: ${o.customer.pinCode}`] : []),
+        `WhatsApp Status: ${o.communication?.whatsappDeliveryStatus || 'not_applicable'}`
+      ];
+      lines.forEach((txt) => {
+        const d = document.createElement('div');
+        d.textContent = txt;
+        orderDetailCustomer.appendChild(d);
+      });
+      if (o.customer?.location?.mapsUrl && /^https:\/\/maps\.google\.com\/\?q=/.test(o.customer.location.mapsUrl)) {
+        const d = document.createElement('div');
+        const a = document.createElement('a');
+        a.href = o.customer.location.mapsUrl;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.textContent = 'Open Customer GPS Pin in Google Maps ↗';
+        d.appendChild(a);
+        orderDetailCustomer.appendChild(d);
+      }
+    }
+
+    if (orderDetailItems) {
+      orderDetailItems.replaceChildren();
+      (o.items || []).forEach((it) => {
+        const d = document.createElement('div');
+        const lineINR = Math.round((it.lineTotalPaise || (it.unitPriceINR * it.qty * 100)) / 100);
+        d.textContent = `${it.name} ×${it.qty} @ ${formatINR(it.unitPriceINR)} = ${formatINR(lineINR)}`;
+        orderDetailItems.appendChild(d);
+      });
+      const sub = Math.round((o.subtotalPaise || 0) / 100);
+      const ship = Math.round((o.shippingPaise || 0) / 100);
+      const sumLine = document.createElement('div');
+      sumLine.textContent = `Subtotal: ${formatINR(sub)} · Shipping: ${formatINR(ship)} · Total: ${formatINR(o.totalINR)}`;
+      orderDetailItems.appendChild(sumLine);
+      if (o.amountRefundedPaise > 0) {
+        const refLine = document.createElement('div');
+        refLine.textContent = `Refunded Amount: ${formatINR(Math.round(o.amountRefundedPaise / 100))}`;
+        orderDetailItems.appendChild(refLine);
+      }
+    }
+
+    if (orderDetailPayment) {
+      orderDetailPayment.replaceChildren();
+      const payLines = [];
+      if (o.razorpayOrderId) payLines.push(`Razorpay Order ID: ${o.razorpayOrderId}`);
+      if (o.razorpayPaymentId) payLines.push(`Razorpay Payment ID: ${o.razorpayPaymentId}`);
+      if (o.razorpayReceipt) payLines.push(`Merchant Receipt: ${o.razorpayReceipt}`);
+      if (o.razorpayPaymentDetails?.method) payLines.push(`Gateway Method: ${o.razorpayPaymentDetails.method}`);
+      if (o.razorpayPaymentDetails?.errorDescription) payLines.push(`Gateway Error: ${o.razorpayPaymentDetails.errorDescription}`);
+      if (o.manualUpiRef) payLines.push(`UPI UTR / Reference: ${o.manualUpiRef}`);
+      if (o.manualUpiNote) payLines.push(`Counter Note: ${o.manualUpiNote}`);
+      payLines.push(`Receipt Proof: ${o.receiptProof?.storage === 'cloudinary_authenticated' ? 'Private encrypted upload attached' : 'Manual WhatsApp submission / none'}`);
+      payLines.forEach((txt) => {
+        const d = document.createElement('div');
+        d.textContent = txt;
+        orderDetailPayment.appendChild(d);
+      });
+    }
+
+    if (orderReceiptViewer) {
+      orderReceiptViewer.classList.toggle('is-hidden', o.receiptProof?.storage !== 'cloudinary_authenticated');
+    }
+
+    const isRzp = o.paymentMethod === 'razorpay';
+    if (razorpayReconcileBox) razorpayReconcileBox.classList.toggle('is-hidden', !isRzp);
+    if (manualVerifyBox) manualVerifyBox.classList.toggle('is-hidden', isRzp);
+    if (orderUtrInput) orderUtrInput.value = o.manualUpiRef || '';
+    if (orderPaymentNoteInput) orderPaymentNoteInput.value = '';
+    if (markManualFailedBtn) {
+      markManualFailedBtn.disabled = ['paid', 'refunded', 'partially_refunded'].includes(o.paymentStatus);
+    }
+
+    if (orderFulfilmentSelect) orderFulfilmentSelect.value = o.fulfilmentStatus || 'pending';
+    if (orderFulfilmentNote) orderFulfilmentNote.value = '';
+
+    if (orderAuditList) {
+      orderAuditList.replaceChildren();
+      const entries = Array.isArray(o.auditTrail) ? [...o.auditTrail].reverse() : [];
+      entries.forEach((ev) => {
+        const item = document.createElement('div');
+        item.className = 'order-audit-item';
+        const strong = document.createElement('strong');
+        strong.textContent = `[${ev.actor}] ${ev.action}`;
+        item.append(strong, document.createTextNode(` — ${ev.details} (${new Date(ev.at).toLocaleString()})`));
+        orderAuditList.appendChild(item);
+      });
+    }
+  }
+
+  async function openOrderModal(orderId) {
+    try {
+      const data = await apiJson(`/api/admin/orders/${encodeURIComponent(orderId)}`, { method: 'GET' });
+      populateOrderModal(data.order);
+      if (orderModalBackdrop) {
+        orderModalBackdrop.classList.remove('is-hidden');
+        orderModalBackdrop.setAttribute('aria-hidden', 'false');
+      }
+      if (orderModal) {
+        orderModal.classList.remove('is-hidden');
+        orderModal.setAttribute('aria-hidden', 'false');
+      }
+    } catch (err) {
+      showAlert(globalAlert, err.message);
+    }
+  }
+
+  function closeOrderModal() {
+    clearReceiptBlob();
+    activeOrder = null;
+    if (orderModalBackdrop) {
+      orderModalBackdrop.classList.add('is-hidden');
+      orderModalBackdrop.setAttribute('aria-hidden', 'true');
+    }
+    if (orderModal) {
+      orderModal.classList.add('is-hidden');
+      orderModal.setAttribute('aria-hidden', 'true');
+    }
+  }
+
+  if (orderModalCloseBtn) orderModalCloseBtn.addEventListener('click', closeOrderModal);
+  if (orderModalBackdrop) orderModalBackdrop.addEventListener('click', closeOrderModal);
+
+  if (loadPrivateReceiptBtn) {
+    loadPrivateReceiptBtn.addEventListener('click', async () => {
+      if (!activeOrder) return;
+      showAlert(orderModalAlert, '');
+      loadPrivateReceiptBtn.disabled = true;
+      loadPrivateReceiptBtn.textContent = 'Loading private receipt…';
+      try {
+        const res = await fetch(`/api/admin/orders/${encodeURIComponent(activeOrder.orderId)}/receipt`, {
+          credentials: 'same-origin'
+        });
+        if (!res.ok) {
+          const errJson = await res.json().catch(() => null);
+          throw new Error(errJson?.error || 'Could not load private receipt.');
+        }
+        const blob = await res.blob();
+        clearReceiptBlob();
+        activeReceiptBlobUrl = URL.createObjectURL(blob);
+        if (orderPrivateReceiptImg) {
+          orderPrivateReceiptImg.src = activeReceiptBlobUrl;
+          orderPrivateReceiptImg.classList.remove('is-hidden');
+        }
+      } catch (err) {
+        showAlert(orderModalAlert, err.message);
+      } finally {
+        loadPrivateReceiptBtn.disabled = false;
+        loadPrivateReceiptBtn.textContent = 'View Private Payment Receipt';
+      }
+    });
+  }
+
+  async function runOrderAction(url, body, successMsg) {
+    if (!activeOrder) return;
+    showAlert(orderModalAlert, '');
+    try {
+      const data = await apiJson(url, { method: 'POST', body: JSON.stringify(body) });
+      populateOrderModal(data.order);
+      await loadOrders();
+      showToast(successMsg);
+    } catch (err) {
+      showAlert(orderModalAlert, err.message);
+    }
+  }
+
+  if (reconcileOrderBtn) {
+    reconcileOrderBtn.addEventListener('click', () => {
+      if (!activeOrder) return;
+      runOrderAction(`/api/admin/orders/${encodeURIComponent(activeOrder.orderId)}/reconcile`, {}, 'Reconciled with Razorpay');
+    });
+  }
+
+  if (markManualPaidBtn) {
+    markManualPaidBtn.addEventListener('click', () => {
+      if (!activeOrder) return;
+      runOrderAction(
+        `/api/admin/orders/${encodeURIComponent(activeOrder.orderId)}/verify-manual`,
+        {
+          decision: 'mark_paid',
+          utr: orderUtrInput ? orderUtrInput.value.trim() : '',
+          note: orderPaymentNoteInput ? orderPaymentNoteInput.value.trim() : ''
+        },
+        'Order payment verified & marked Paid'
+      );
+    });
+  }
+
+  if (updateOrderUtrBtn) {
+    updateOrderUtrBtn.addEventListener('click', () => {
+      if (!activeOrder) return;
+      runOrderAction(
+        `/api/admin/orders/${encodeURIComponent(activeOrder.orderId)}/verify-manual`,
+        {
+          decision: 'update_utr',
+          utr: orderUtrInput ? orderUtrInput.value.trim() : '',
+          note: orderPaymentNoteInput ? orderPaymentNoteInput.value.trim() : ''
+        },
+        'UPI UTR reference updated'
+      );
+    });
+  }
+
+  if (markManualFailedBtn) {
+    markManualFailedBtn.addEventListener('click', () => {
+      if (!activeOrder) return;
+      runOrderAction(
+        `/api/admin/orders/${encodeURIComponent(activeOrder.orderId)}/verify-manual`,
+        {
+          decision: 'mark_failed',
+          note: orderPaymentNoteInput ? orderPaymentNoteInput.value.trim() : ''
+        },
+        'Order payment marked Failed'
+      );
+    });
+  }
+
+  if (updateFulfilmentBtn) {
+    updateFulfilmentBtn.addEventListener('click', () => {
+      if (!activeOrder || !orderFulfilmentSelect) return;
+      runOrderAction(
+        `/api/admin/orders/${encodeURIComponent(activeOrder.orderId)}/fulfilment`,
+        {
+          fulfilmentStatus: orderFulfilmentSelect.value,
+          note: orderFulfilmentNote ? orderFulfilmentNote.value.trim() : ''
+        },
+        'Order fulfilment status updated'
+      );
+    });
+  }
+
+  orderFilterTabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      activeOrderFilter = tab.getAttribute('data-order-filter') || 'all';
+      orderFilterTabs.forEach((t) => t.classList.toggle('is-active', t === tab));
+      loadOrders().catch((err) => showAlert(globalAlert, err.message));
+    });
+  });
+
+  if (orderSearchInput) {
+    let searchTimer = null;
+    orderSearchInput.addEventListener('input', () => {
+      orderSearchQuery = orderSearchInput.value.trim();
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        loadOrders().catch((err) => showAlert(globalAlert, err.message));
+      }, 220);
+    });
+  }
+
+  if (refreshOrdersBtn) {
+    refreshOrdersBtn.addEventListener('click', () => {
+      loadOrders().then(() => showToast('Orders refreshed')).catch((err) => showAlert(globalAlert, err.message));
+    });
+  }
+
+  if (exportOrdersBtn) {
+    exportOrdersBtn.addEventListener('click', () => {
+      window.location.href = '/api/admin/orders/export';
+    });
+  }
+
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !productModal.classList.contains('is-hidden')) {
-      closeModal();
+    if (e.key === 'Escape') {
+      if (orderModal && !orderModal.classList.contains('is-hidden')) {
+        closeOrderModal();
+        return;
+      }
+      if (!productModal.classList.contains('is-hidden')) {
+        closeModal();
+      }
     }
   });
 

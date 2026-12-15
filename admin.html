@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" referrerpolicy="no-referrer" />
-  <link rel="stylesheet" href="/admin.css?v=1" />
-  <script src="/admin.js?v=1" defer></script>
+  <link rel="stylesheet" href="/admin.css?v=2" />
+  <script src="/admin.js?v=2" defer></script>
 </head>
 <body>
 
@@ -74,40 +74,96 @@
     </header>
 
     <div class="container">
-      <section class="summary-bar">
-        <div class="summary-stats" id="summaryStats">
-          <div class="stat-pill"><span id="statTotal">0</span> Total Products</div>
-          <div class="stat-pill"><span id="statInStock">0</span> In Stock</div>
-          <div class="stat-pill"><span id="statHidden">0</span> Hidden</div>
-        </div>
-        <div class="summary-note">
-          Changes update the live storefront, Razorpay checkout totals, and AI assistant immediately.
-        </div>
-      </section>
+      <div class="view-switcher" role="tablist" aria-label="Store Manager sections">
+        <button type="button" class="filter-tab is-active" data-admin-view="products" role="tab" aria-selected="true">Products</button>
+        <button type="button" class="filter-tab" data-admin-view="orders" role="tab" aria-selected="false">Orders &amp; Payments</button>
+      </div>
 
       <div class="alert-box is-hidden" id="globalAlert" role="status" aria-live="polite"></div>
 
-      <section class="toolbar">
-        <div class="filter-tabs" role="tablist" aria-label="Filter catalog sections">
-          <button type="button" class="filter-tab is-active" data-section-filter="all">All</button>
-          <button type="button" class="filter-tab" data-section-filter="consoles">Consoles &amp; Handhelds</button>
-          <button type="button" class="filter-tab" data-section-filter="accessories">Accessories &amp; Gear</button>
-          <button type="button" class="filter-tab" data-section-filter="games">Games</button>
-        </div>
+      <!-- ====== PRODUCTS VIEW ====== -->
+      <div id="productsView">
+        <section class="summary-bar">
+          <div class="summary-stats" id="summaryStats">
+            <div class="stat-pill"><span id="statTotal">0</span> Total Products</div>
+            <div class="stat-pill"><span id="statInStock">0</span> In Stock</div>
+            <div class="stat-pill"><span id="statHidden">0</span> Hidden</div>
+          </div>
+          <div class="summary-note" id="storeStorageNote">
+            Changes update the live storefront, Razorpay checkout totals, and AI assistant immediately.
+          </div>
+        </section>
 
-        <div class="toolbar-right">
-          <input
-            type="search"
-            id="searchInput"
-            class="text-input search-input"
-            placeholder="Search products or prices…"
-            aria-label="Search products"
-          />
-          <button type="button" class="btn btn-primary" id="addProductBtn">+ Add Product</button>
-        </div>
-      </section>
+        <section class="toolbar">
+          <div class="filter-tabs" role="tablist" aria-label="Filter catalog sections">
+            <button type="button" class="filter-tab is-active" data-section-filter="all">All</button>
+            <button type="button" class="filter-tab" data-section-filter="consoles">Consoles &amp; Handhelds</button>
+            <button type="button" class="filter-tab" data-section-filter="accessories">Accessories &amp; Gear</button>
+            <button type="button" class="filter-tab" data-section-filter="games">Games</button>
+          </div>
 
-      <section class="product-list" id="adminProductList"></section>
+          <div class="toolbar-right">
+            <input
+              type="search"
+              id="searchInput"
+              class="text-input search-input"
+              placeholder="Search products or prices…"
+              aria-label="Search products"
+            />
+            <button type="button" class="btn btn-primary" id="addProductBtn">+ Add Product</button>
+          </div>
+        </section>
+
+        <section class="product-list" id="adminProductList"></section>
+      </div>
+
+      <!-- ====== ORDERS VIEW ====== -->
+      <div id="ordersView" class="is-hidden">
+        <section class="summary-bar">
+          <div class="summary-stats" id="orderStats">
+            <div class="stat-pill"><span id="ordStatTotal">0</span> Total Orders</div>
+            <div class="stat-pill"><span id="ordStatPaid">0</span> Paid</div>
+            <div class="stat-pill"><span id="ordStatPendingVerify">0</span> Pending Verification</div>
+            <div class="stat-pill"><span id="ordStatCod">0</span> COD</div>
+            <div class="stat-pill"><span id="ordStatPendingFulfil">0</span> Pending Fulfilment</div>
+            <div class="stat-pill"><span id="ordStatShipped">0</span> Shipped</div>
+            <div class="stat-pill"><span id="ordStatCompleted">0</span> Completed</div>
+            <div class="stat-pill"><span id="ordStatCancelled">0</span> Cancelled</div>
+            <div class="stat-pill"><span id="ordStatRefunded">0</span> Refunded</div>
+          </div>
+          <div class="summary-note">
+            Verify Manual UPI payments in your bank app before marking Paid. Confirm Store UPI QR belongs to your active merchant account.
+          </div>
+        </section>
+
+        <section class="toolbar">
+          <div class="filter-tabs" role="tablist" aria-label="Filter orders">
+            <button type="button" class="filter-tab is-active" data-order-filter="all">All</button>
+            <button type="button" class="filter-tab" data-order-filter="pending_verification">Pending Verification</button>
+            <button type="button" class="filter-tab" data-order-filter="paid">Paid</button>
+            <button type="button" class="filter-tab" data-order-filter="cod">COD</button>
+            <button type="button" class="filter-tab" data-order-filter="pending_fulfilment">Pending Fulfilment</button>
+            <button type="button" class="filter-tab" data-order-filter="shipped">Shipped</button>
+            <button type="button" class="filter-tab" data-order-filter="completed">Completed</button>
+            <button type="button" class="filter-tab" data-order-filter="cancelled">Cancelled</button>
+            <button type="button" class="filter-tab" data-order-filter="refunded">Refunded</button>
+          </div>
+
+          <div class="toolbar-right">
+            <input
+              type="search"
+              id="orderSearchInput"
+              class="text-input search-input"
+              placeholder="Search order ID, phone, UTR, PIN…"
+              aria-label="Search orders"
+            />
+            <button type="button" class="btn btn-ghost" id="refreshOrdersBtn">Refresh</button>
+            <button type="button" class="btn btn-ghost" id="exportOrdersBtn">Export Orders Backup</button>
+          </div>
+        </section>
+
+        <section class="product-list" id="adminOrderList"></section>
+      </div>
     </div>
   </div>
 
@@ -169,6 +225,11 @@
         <div class="field-group" id="mrpGroup">
           <label class="field-label" for="fieldMrp">Original MRP (₹, optional)</label>
           <input type="number" id="fieldMrp" class="text-input" min="0" max="600000" step="1" placeholder="Leave blank if none" />
+        </div>
+
+        <div class="field-group" id="shippingGroup">
+          <label class="field-label" for="fieldShipping">Delivery Shipping (₹, optional)</label>
+          <input type="number" id="fieldShipping" class="text-input" min="0" max="50000" step="1" placeholder="0" />
         </div>
 
         <div class="field-group">
@@ -239,6 +300,92 @@
         <button type="submit" class="btn btn-primary" id="modalSaveBtn">Save Product</button>
       </div>
     </form>
+  </div>
+
+  <!-- ====== ORDER DETAILS & VERIFICATION MODAL ====== -->
+  <div class="modal-backdrop is-hidden" id="orderModalBackdrop" aria-hidden="true"></div>
+  <div class="modal is-hidden" id="orderModal" role="dialog" aria-modal="true" aria-labelledby="orderModalTitle" aria-hidden="true">
+    <div class="modal-head">
+      <h2 id="orderModalTitle">Order Details</h2>
+      <button type="button" class="icon-btn" id="orderModalCloseBtn" aria-label="Close order details">✕</button>
+    </div>
+
+    <div class="modal-body" id="orderModalBody">
+      <div class="order-detail-grid" id="orderDetailMeta"></div>
+
+      <div class="order-detail-card">
+        <div class="field-label">Customer &amp; Fulfilment Details</div>
+        <div id="orderDetailCustomer" class="order-detail-lines"></div>
+      </div>
+
+      <div class="order-detail-card">
+        <div class="field-label">Items &amp; Purchase-Time Price Snapshot</div>
+        <div id="orderDetailItems" class="order-detail-lines"></div>
+      </div>
+
+      <div class="order-detail-card" id="orderReceiptCard">
+        <div class="field-label">Payment Identifiers &amp; Receipt Proof</div>
+        <div id="orderDetailPayment" class="order-detail-lines"></div>
+        <div class="receipt-viewer is-hidden" id="orderReceiptViewer">
+          <button type="button" class="btn btn-ghost" id="loadPrivateReceiptBtn">View Private Payment Receipt</button>
+          <img id="orderPrivateReceiptImg" class="private-receipt-img is-hidden" alt="Customer uploaded private payment receipt" />
+        </div>
+      </div>
+
+      <div class="order-detail-card" id="orderPaymentActionsCard">
+        <div class="field-label">Payment Verification &amp; Reconciliation</div>
+        <div id="razorpayReconcileBox" class="is-hidden">
+          <p class="order-action-note">Razorpay orders are verified exclusively via gateway signature, webhooks, or live Razorpay API reconciliation.</p>
+          <button type="button" class="btn btn-primary" id="reconcileOrderBtn">Reconcile with Razorpay</button>
+        </div>
+        <div id="manualVerifyBox" class="is-hidden">
+          <div class="form-grid">
+            <div class="field-group">
+              <label class="field-label" for="orderUtrInput">UPI UTR / Transaction Ref</label>
+              <input type="text" id="orderUtrInput" class="text-input" maxlength="32" placeholder="Optional UTR reference" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="orderPaymentNoteInput">Verification Note</label>
+              <input type="text" id="orderPaymentNoteInput" class="text-input" maxlength="160" placeholder="e.g. Verified in ICICI bank app" />
+            </div>
+          </div>
+          <div class="order-action-btns">
+            <button type="button" class="btn btn-save" id="markManualPaidBtn">Verify &amp; Mark Paid</button>
+            <button type="button" class="btn btn-ghost" id="updateOrderUtrBtn">Save UTR</button>
+            <button type="button" class="btn btn-ghost btn-danger-ghost" id="markManualFailedBtn">Mark Failed</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="order-detail-card">
+        <div class="field-label">Order Fulfilment Status</div>
+        <div class="form-grid">
+          <div class="field-group">
+            <select id="orderFulfilmentSelect" class="text-input">
+              <option value="pending">Pending</option>
+              <option value="confirmed">Confirmed</option>
+              <option value="packed">Packed</option>
+              <option value="shipped">Shipped</option>
+              <option value="completed">Completed</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <input type="text" id="orderFulfilmentNote" class="text-input" maxlength="160" placeholder="Tracking ID or note (optional)" />
+          </div>
+        </div>
+        <div class="order-action-btns">
+          <button type="button" class="btn btn-primary" id="updateFulfilmentBtn">Update Fulfilment</button>
+        </div>
+      </div>
+
+      <div class="order-detail-card">
+        <div class="field-label">Audit Trail</div>
+        <div id="orderAuditList" class="order-audit-list"></div>
+      </div>
+
+      <div class="alert-box is-hidden" id="orderModalAlert" role="alert"></div>
+    </div>
   </div>
 
   <div class="toast is-hidden" id="adminToast" role="status" aria-live="polite"></div>

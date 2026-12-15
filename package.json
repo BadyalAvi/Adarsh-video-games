@@ -2,11 +2,19 @@
   "name": "adarsh-video-games-website",
   "version": "1.0.0",
   "private": true,
-  "description": "Adarsh Video Games storefront and secure Gemini chat proxy",
+  "description": "Adarsh Video Games storefront, admin portal, order management, and payment backend",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node --test tests/*.test.js",
+    "migrate:catalog": "node scripts/migrate-catalog.js",
+    "backup:data": "node scripts/backup-data.js",
+    "restore:catalog": "node scripts/restore-catalog.js"
   },
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=20.19.0"
+  },
+  "dependencies": {
+    "cloudinary": "^2.12.0",
+    "mongodb": "^7.10.0"
   }
 }

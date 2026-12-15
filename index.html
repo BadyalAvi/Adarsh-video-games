@@ -10,9 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" referrerpolicy="no-referrer" />
-  <link rel="stylesheet" href="styles.css?v=18" />
-  <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
-  <script src="app.js?v=18" defer></script>
+  <link rel="stylesheet" href="styles.css?v=19" />
+  <script src="app.js?v=19" defer></script>
 </head>
 <body>
 
@@ -57,8 +56,8 @@
       <div class="hero-split">
 
         <div class="hero-video-wrap" id="heroVideoWrap">
-          <video id="heroVideo" autoplay muted loop playsinline>
-            <source src="hero-video.mp4?v=2" type="video/mp4" />
+          <video id="heroVideo" autoplay muted loop playsinline preload="metadata" poster="assets/hero-poster.webp">
+            <source src="hero-video.mp4?v=3" type="video/mp4" />
           </video>
           <button type="button" class="video-sound-btn" id="soundToggle" aria-label="Toggle sound" aria-pressed="false">
             <svg id="iconMuted" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -145,6 +144,8 @@
               class="stage-img"
               src="assets/ps5-showcase.jpg"
               alt="PlayStation 5 Standard Edition with DualSense controller"
+              fetchpriority="high"
+              decoding="async"
             />
           </div>
           <div class="stage-hud-nav" aria-label="Cycle featured consoles">
@@ -220,7 +221,7 @@
 
         <article class="product-card is-active reveal" data-console="ps5" data-hw-category="current" tabindex="0">
           <div class="product-media">
-            <img src="assets/ps5-showcase.jpg" alt="PlayStation 5 Standard Edition" />
+            <img src="assets/ps5-showcase.jpg" alt="PlayStation 5 Standard Edition" loading="lazy" decoding="async" />
           </div>
           <div class="product-body">
             <div class="product-top">
@@ -243,7 +244,7 @@
 
         <article class="product-card reveal" data-console="xbox" data-hw-category="current" tabindex="0">
           <div class="product-media">
-            <img src="assets/xbox-showcase.jpg" alt="Xbox Series X" />
+            <img src="assets/xbox-showcase.jpg" alt="Xbox Series X" loading="lazy" decoding="async" />
           </div>
           <div class="product-body">
             <div class="product-top">
@@ -266,7 +267,7 @@
 
         <article class="product-card reveal" data-console="switch" data-hw-category="current" tabindex="0">
           <div class="product-media">
-            <img src="assets/switch-showcase.jpg" alt="Nintendo Switch OLED" />
+            <img src="assets/switch-showcase.jpg" alt="Nintendo Switch OLED" loading="lazy" decoding="async" />
           </div>
           <div class="product-body">
             <div class="product-top">
@@ -289,7 +290,7 @@
 
         <article class="product-card reveal" data-console="ps4-1tb" data-hw-category="refurbished" tabindex="0">
           <div class="product-media">
-            <img src="assets/ps4-showcase.jpg" alt="PlayStation 4 1TB Refurbished" />
+            <img src="assets/ps4-showcase.jpg" alt="PlayStation 4 1TB Refurbished" loading="lazy" decoding="async" />
           </div>
           <div class="product-body">
             <div class="product-top">
@@ -313,7 +314,7 @@
 
         <article class="product-card reveal" data-console="psp-3000" data-hw-category="handheld" tabindex="0">
           <div class="product-media">
-            <img src="assets/psp-showcase.jpg" alt="PSP 3000 Bundle" />
+            <img src="assets/psp-showcase.jpg" alt="PSP 3000 Bundle" loading="lazy" decoding="async" />
           </div>
           <div class="product-body">
             <div class="product-top">
@@ -337,7 +338,7 @@
 
         <article class="product-card reveal" data-console="psp-2000" data-hw-category="handheld" tabindex="0">
           <div class="product-media">
-            <img class="img-variant-slim" src="assets/psp-showcase.jpg" alt="PSP 2000 Bundle" />
+            <img class="img-variant-slim" src="assets/psp-showcase.jpg" alt="PSP 2000 Bundle" loading="lazy" decoding="async" />
           </div>
           <div class="product-body">
             <div class="product-top">
@@ -361,7 +362,7 @@
 
         <article class="product-card reveal" data-console="psp-street" data-hw-category="handheld" tabindex="0">
           <div class="product-media">
-            <img class="img-variant-matte" src="assets/psp-showcase.jpg" alt="PSP Street Bundle" />
+            <img class="img-variant-matte" src="assets/psp-showcase.jpg" alt="PSP Street Bundle" loading="lazy" decoding="async" />
           </div>
           <div class="product-body">
             <div class="product-top">
@@ -851,6 +852,8 @@
           <ul>
             <li><button type="button" class="footer-policy-btn" data-open-policy="shipping">Pan-India Shipping</button></li>
             <li><button type="button" class="footer-policy-btn" data-open-policy="returns">Returns &amp; 24h Care</button></li>
+            <li><button type="button" class="footer-policy-btn" data-open-policy="terms">Terms &amp; Conditions</button></li>
+            <li><button type="button" class="footer-policy-btn" data-open-policy="privacy">Privacy Policy</button></li>
             <li><button type="button" class="footer-policy-btn" data-open-policy="cod">Cash on Delivery</button></li>
             <li><button type="button" class="footer-policy-btn" data-open-upi-quick>Direct UPI Counter</button></li>
           </ul>
@@ -873,7 +876,9 @@
         <p>© 2026 Adarsh Video Games. Since 1986.</p>
         <div class="footer-bottom-links">
           <button type="button" class="footer-policy-btn" data-open-policy="shipping">Shipping</button>
-          <button type="button" class="footer-policy-btn" data-open-policy="returns">Terms &amp; Returns</button>
+          <button type="button" class="footer-policy-btn" data-open-policy="returns">Returns</button>
+          <button type="button" class="footer-policy-btn" data-open-policy="terms">Terms</button>
+          <button type="button" class="footer-policy-btn" data-open-policy="privacy">Privacy</button>
           <a href="/admin" class="footer-policy-btn">Store Manager</a>
         </div>
       </div>
@@ -992,22 +997,33 @@
         </div>
 
         <div class="checkout-field is-hidden" id="deliveryAddressGroup">
-          <label for="custAddress">Shipping Address &amp; PIN Code</label>
-          <input type="text" id="custAddress" class="checkout-input" placeholder="House, Street, City, State, PIN" maxlength="200" autocomplete="street-address" />
+          <label for="custAddress">Shipping Address</label>
+          <input type="text" id="custAddress" class="checkout-input" placeholder="House, Street, Landmark, City, State" maxlength="200" autocomplete="street-address" />
+          <label for="custPinCode" class="checkout-sub-label">Delivery PIN Code (6 digits)</label>
+          <input type="text" id="custPinCode" class="checkout-input" placeholder="180004" inputmode="numeric" maxlength="6" autocomplete="postal-code" />
         </div>
       </form>
 
       <div class="cart-alert is-hidden" id="cartAlert" role="alert"></div>
+      <button type="button" class="btn btn-ghost is-hidden" id="checkPendingPaymentBtn">Check Previous Payment Status</button>
 
       <div class="order-success is-hidden" id="orderSuccess" aria-live="polite">
-        <span class="order-success-badge">Payment Verified</span>
-        <h4>Order Confirmed</h4>
+        <span class="order-success-badge" id="orderSuccessBadge">Payment Verified</span>
+        <h4 id="orderSuccessTitle">Order Confirmed</h4>
+        <p class="order-success-note is-hidden" id="orderSuccessNote"></p>
         <div class="order-receipt-grid" id="orderReceiptGrid"></div>
+        <a href="https://wa.me/918899822334" target="_blank" rel="noopener noreferrer" class="btn btn-upi-confirm is-hidden" id="orderShareWaLink">
+          Share Order on WhatsApp ↗
+        </a>
         <button type="button" class="btn btn-fill" id="orderDoneBtn">Done</button>
       </div>
     </div>
 
     <div class="cart-footer is-hidden" id="cartFooter">
+      <div class="cart-breakout-row is-hidden" id="cartShippingBreakout">
+        <span id="cartSubtotalLine">Subtotal ₹0</span>
+        <span id="cartShippingLine">Delivery ₹0</span>
+      </div>
       <div class="cart-total-row">
         <span class="cart-total-label">Total</span>
         <span class="cart-total-value" id="cartTotal">₹0</span>
@@ -1128,14 +1144,20 @@
                   <input type="tel" id="upiQuickPhone" class="checkout-input" maxlength="18" placeholder="+91 98XXXXXXXX" />
                 </div>
               </div>
-              <div class="checkout-field">
-                <label for="upiQuickAddress">Delivery Address &amp; PIN (or Store Pickup)</label>
-                <input type="text" id="upiQuickAddress" class="checkout-input" maxlength="200" placeholder="Jammu Store Pickup or City, State, PIN" />
+              <div class="upi-field-row">
+                <div class="checkout-field">
+                  <label for="upiQuickAddress">Delivery Address (or Store Pickup)</label>
+                  <input type="text" id="upiQuickAddress" class="checkout-input" maxlength="200" placeholder="Jammu Store Pickup or Street, City, State" />
+                </div>
+                <div class="checkout-field">
+                  <label for="upiQuickPin">PIN Code (if Delivery)</label>
+                  <input type="text" id="upiQuickPin" class="checkout-input" inputmode="numeric" maxlength="6" placeholder="180004" />
+                </div>
               </div>
             </div>
 
             <div class="upi-location-card">
-              <div class="upi-step-label">02 · Delivery GPS Pin-Drop (Recommended)</div>
+              <div class="upi-step-label">02 · Optional Delivery GPS Pin-Drop (Consent-Based)</div>
               <div class="upi-geo-row">
                 <button type="button" class="btn btn-ghost upi-geo-btn" id="upiGeoBtn">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1144,30 +1166,30 @@
                   </svg>
                   <span id="upiGeoBtnLabel">Pin My Live Location</span>
                 </button>
-                <span class="upi-geo-status" id="upiGeoStatus">Optional · Sends exact Google Maps link</span>
+                <span class="upi-geo-status" id="upiGeoStatus">Optional · Only shared when you tap to attach a Maps pin</span>
               </div>
             </div>
 
             <div class="upi-proof-card">
-              <div class="upi-step-label">03 · Payment Reference &amp; Screenshot</div>
+              <div class="upi-step-label">03 · Payment Reference &amp; Receipt</div>
               <div class="checkout-field">
-                <label for="upiUtrInput">UPI UTR / Transaction ID (Optional 12-digit Ref)</label>
-                <input type="text" id="upiUtrInput" class="checkout-input" maxlength="24" placeholder="e.g. 434812XXXXXX or attach screenshot below" />
+                <label for="upiUtrInput">UPI UTR / Transaction ID (12-digit Ref recommended)</label>
+                <input type="text" id="upiUtrInput" class="checkout-input" maxlength="32" placeholder="e.g. 434812XXXXXX" />
               </div>
 
               <div class="upi-shot-row">
-                <input type="file" id="upiShotInput" class="is-hidden" accept="image/*" />
+                <input type="file" id="upiShotInput" class="is-hidden" accept="image/png,image/jpeg,image/webp" />
                 <label for="upiShotInput" class="upi-shot-picker">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
                     <circle cx="8.5" cy="8.5" r="1.5"/>
                     <polyline points="21 15 16 10 5 21"/>
                   </svg>
-                  <span id="upiShotLabel">Verify Payment Screenshot Here (Optional)</span>
+                  <span id="upiShotLabel">Attach Payment Screenshot (Optional · PNG/JPG/WebP, max 2 MB)</span>
                 </label>
                 <div class="upi-shot-preview is-hidden" id="upiShotPreview">
                   <img id="upiShotThumb" alt="Selected payment screenshot preview" />
-                  <span class="upi-shot-meta" id="upiShotMeta">Ready to drop in WhatsApp</span>
+                  <span class="upi-shot-meta" id="upiShotMeta">Selected locally — attach manually in WhatsApp if needed</span>
                 </div>
               </div>
             </div>
@@ -1175,22 +1197,22 @@
             <div class="cart-alert is-hidden" id="upiModalAlert" role="alert"></div>
 
             <button type="button" class="btn btn-upi-confirm" id="upiConfirmWaBtn">
-              I've Paid · Send Receipt &amp; Location to Store WhatsApp →
+              Submit Order &amp; Open Store WhatsApp →
             </button>
             <p class="upi-dispatch-note">
-              Opens owner WhatsApp (+91 88998 22334) pre-filled with your Order Ref, Amount, Items &amp; Location — simply tap attach (+) to send your screenshot.
+              Records your order as awaiting manual verification, then opens owner WhatsApp (+91 88998 22334). Tap Send in WhatsApp and attach your screenshot there if needed.
             </p>
           </div>
 
           <div class="upi-sent-panel is-hidden" id="upiSentPanel" aria-live="polite">
-            <span class="order-success-badge">Owner Concierge Ticket Dispatched</span>
-            <h4>Almost Done — Drop Your Screenshot in WhatsApp</h4>
-            <p class="upi-sent-desc">
-              Your complete payment summary, Order Reference (<strong id="upiSentRef">AVG-0000</strong>), and location details have been formatted for <strong>Adarsh Video Games</strong>. Attach your UPI screenshot inside the WhatsApp chat to confirm dispatch.
+            <span class="order-success-badge">Pending Manual Payment Verification</span>
+            <h4>Your order is submitted and awaiting manual payment verification.</h4>
+            <p class="upi-sent-desc" id="upiSentDesc">
+              Order ID (<strong id="upiSentRef">AVG-0000</strong>) has been saved. Click below to open WhatsApp, press <strong>Send</strong>, and attach your UPI screenshot in chat so our team can verify your payment.
             </p>
             <div class="upi-sent-actions">
               <a href="https://wa.me/918899822334" target="_blank" rel="noopener noreferrer" class="btn btn-upi-confirm" id="upiReopenWaLink">
-                Open Store WhatsApp Chat ↗
+                Open Store WhatsApp Chat &amp; Press Send ↗
               </a>
               <button type="button" class="btn btn-ghost" id="upiDoneBtn">Back to Storefront</button>
             </div>
@@ -1239,6 +1261,15 @@
       <span class="social-tooltip">@adarshvideogame</span>
     </a>
   </nav>
+
+  <!-- ====== OPTIONAL ANALYTICS CONSENT (ONLY SHOWN WHEN CONFIGURED) ====== -->
+  <div class="consent-bar is-hidden" id="analyticsConsentBar" role="dialog" aria-label="Analytics consent">
+    <span class="consent-text">We use optional privacy-safe analytics cookies to measure store visits. No personal address or payment details are shared.</span>
+    <div class="consent-actions">
+      <button type="button" class="btn btn-ghost consent-btn" id="consentDeclineBtn">Decline</button>
+      <button type="button" class="btn btn-fill consent-btn" id="consentAcceptBtn">Allow</button>
+    </div>
+  </div>
 
 </body>
 </html>

@@ -414,3 +414,113 @@ a { color: inherit; text-decoration: none; }
 }
 
 .is-hidden { display: none !important; }
+
+/* View Switcher & Compact Orders Panel */
+.view-switcher {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.order-row {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 14px 16px;
+  display: grid;
+  grid-template-columns: minmax(190px, 1.1fr) minmax(220px, 1.3fr) auto auto;
+  gap: 14px;
+  align-items: center;
+}
+
+.order-id-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.order-id-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--ink-100);
+}
+.order-meta-sub { font-size: 0.75rem; color: var(--ink-400); margin-top: 2px; }
+
+.status-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink-200);
+  text-transform: capitalize;
+}
+.status-pill--paid, .status-pill--completed {
+  background: rgba(34, 197, 94, 0.14);
+  border-color: rgba(74, 222, 128, 0.35);
+  color: #86efac;
+}
+.status-pill--pending, .status-pill--authorized, .status-pill--confirmed, .status-pill--packed, .status-pill--shipped {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(251, 191, 36, 0.35);
+  color: #fde68a;
+}
+.status-pill--failed, .status-pill--cancelled, .status-pill--refunded, .status-pill--partially_refunded {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(239, 68, 68, 0.35);
+  color: #fca5a5;
+}
+
+.order-amount-col { text-align: right; }
+.order-total-val { font-family: var(--font-heading); font-size: 0.98rem; font-weight: 700; color: var(--ink-100); }
+
+.order-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+.order-detail-stat {
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+}
+.order-detail-stat span { display: block; font-size: 0.68rem; color: var(--ink-400); }
+.order-detail-stat strong { font-size: 0.86rem; color: var(--ink-100); word-break: break-all; }
+
+.order-detail-card {
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.order-detail-lines { display: flex; flex-direction: column; gap: 4px; font-size: 0.82rem; color: var(--ink-200); }
+.order-detail-lines a { color: #86efac; text-decoration: underline; }
+.order-action-note { font-size: 0.78rem; color: var(--ink-300); margin-bottom: 8px; }
+.order-action-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.receipt-viewer { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 6px; }
+.private-receipt-img {
+  max-width: 100%;
+  max-height: 280px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border-strong);
+  object-fit: contain;
+  background: #060608;
+}
+.order-audit-list { display: flex; flex-direction: column; gap: 6px; max-height: 160px; overflow-y: auto; }
+.order-audit-item { font-size: 0.75rem; color: var(--ink-300); border-bottom: 1px solid var(--border); padding-bottom: 5px; }
+.order-audit-item:last-child { border-bottom: none; padding-bottom: 0; }
+.order-audit-item strong { color: var(--ink-100); }
+
+@media (max-width: 900px) {
+  .order-row { grid-template-columns: 1fr auto; }
+  .order-amount-col { text-align: left; }
+}

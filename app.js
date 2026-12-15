@@ -38,12 +38,24 @@
     });
   }
 
-  /* ---- Video: sound toggle + auto-pause on scroll ---- */
+  /* ---- Video: data-saver check + sound toggle + auto-pause on scroll ---- */
   const heroVideo = document.getElementById('heroVideo');
   const soundBtn = document.getElementById('soundToggle');
   const iconMuted = document.getElementById('iconMuted');
   const iconUnmuted = document.getElementById('iconUnmuted');
   const videoWrap = document.getElementById('heroVideoWrap');
+
+  const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+  const isSlowConnection = Boolean(
+    conn && (conn.saveData || conn.effectiveType === 'slow-2g' || conn.effectiveType === '2g')
+  );
+
+  if (heroVideo && isSlowConnection) {
+    heroVideo.preload = 'none';
+    heroVideo.autoplay = false;
+    heroVideo.removeAttribute('autoplay');
+    heroVideo.pause();
+  }
 
   function syncAudioIcons() {
     if (!heroVideo || !iconMuted || !iconUnmuted) return;
@@ -56,6 +68,10 @@
 
   if (soundBtn && heroVideo) {
     soundBtn.addEventListener('click', () => {
+      if (heroVideo.paused) {
+        const p = heroVideo.play();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      }
       heroVideo.muted = !heroVideo.muted;
       syncAudioIcons();
     });
@@ -65,7 +81,7 @@
     const videoObs = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
-          if (!prefersReducedMotion) {
+          if (!prefersReducedMotion && !isSlowConnection) {
             const playPromise = heroVideo.play();
             if (playPromise && typeof playPromise.catch === 'function') {
               playPromise.catch(() => {});
@@ -782,31 +798,35 @@
     });
   });
 
-  /* ---- Shopping Bag & Razorpay Standard Checkout ---- */
+  /* ---- Shopping Bag, Shipping, Razorpay, Manual UPI & COD ---- */
   const STORE_CATALOG = {
-    ps5: { id: 'ps5', name: 'PS5 Standard Edition', subtitle: 'PlayStation Console', priceINR: 49990, img: 'assets/ps5-showcase.jpg' },
-    xbox: { id: 'xbox', name: 'Xbox Series X', subtitle: 'Xbox Console', priceINR: 49990, img: 'assets/xbox-showcase.jpg' },
-    switch: { id: 'switch', name: 'Switch OLED', subtitle: 'Nintendo Console', priceINR: 27499, img: 'assets/switch-showcase.jpg' },
-    'ps4-1tb': { id: 'ps4-1tb', name: 'PlayStation 4 (1TB Refurbished)', subtitle: 'Non-Jailbreak · Tested', priceINR: 20500, img: 'assets/ps4-showcase.jpg' },
-    'psp-3000': { id: 'psp-3000', name: 'PSP 3000 (60+ Games)', subtitle: '32GB SanDisk · Charger · Box', priceINR: 8599, img: 'assets/psp-showcase.jpg' },
-    'psp-2000': { id: 'psp-2000', name: 'PSP 2000 (60+ Games)', subtitle: '32GB SanDisk · Charger · Box', priceINR: 7490, img: 'assets/psp-showcase.jpg' },
-    'psp-street': { id: 'psp-street', name: 'PSP Street (60+ Games)', subtitle: '32GB SanDisk · Charger · Box', priceINR: 6700, img: 'assets/psp-showcase.jpg' },
-    'xbox-wireless-ctrl': { id: 'xbox-wireless-ctrl', name: 'Xbox Wireless Controller', subtitle: 'Wireless · Xbox / PC', priceINR: 5650, img: 'assets/acc-xbox-wireless.webp' },
-    'xbox360-wireless-ctrl': { id: 'xbox360-wireless-ctrl', name: 'Xbox 360 Wireless Controller', subtitle: '2.4GHz Wireless', priceINR: 1750, img: 'assets/acc-xbox360-wireless.webp' },
-    'mario-light': { id: 'mario-light', name: 'Mario Light', subtitle: 'Collectible Lamp', priceINR: 1690, img: 'assets/acc-mario-light.webp' },
-    'ps-icon-light': { id: 'ps-icon-light', name: 'PS Icon Light', subtitle: 'PlayStation Symbols Lamp', priceINR: 1590, img: 'assets/acc-ps-icon-light.webp' },
-    '8bit-retro': { id: '8bit-retro', name: '8-Bit Games System', subtitle: '2 Controllers · Light Gun · 99 Games', priceINR: 1250, img: 'assets/acc-8bit-retro.webp' },
-    'xbox360-wired-ctrl': { id: 'xbox360-wired-ctrl', name: 'Xbox 360 Wired Controller', subtitle: 'USB Wired · Xbox 360 / PC', priceINR: 890, img: 'assets/acc-xbox360-wired.webp' },
-    'psp-battery': { id: 'psp-battery', name: 'PSP Battery (2000 / 3000)', subtitle: 'Sony 3.6V 1200mAh Pack', priceINR: 750, img: 'assets/acc-psp-battery.webp' },
-    'ps2-wireless-ctrl': { id: 'ps2-wireless-ctrl', name: 'PS2 Play X Wireless Controller', subtitle: 'PlayX 2.4GHz Wireless', priceINR: 690, img: 'assets/acc-ps2-wireless.webp' },
-    'ps2-wired-ctrl': { id: 'ps2-wired-ctrl', name: 'PS2 Controller', subtitle: 'Wired · PlayStation 2', priceINR: 350, img: 'assets/acc-ps2-wired.webp' },
-    'elden-ring': { id: 'elden-ring', name: 'Elden Ring', subtitle: 'PS5 · Xbox · PC', priceINR: 3499, img: 'assets/game-elden-ring.jpg' },
-    'spider-man-2': { id: 'spider-man-2', name: 'Spider-Man 2', subtitle: 'PS5 Exclusive', priceINR: 4999, img: 'assets/game-spiderman-2.jpg' },
-    'zelda-totk': { id: 'zelda-totk', name: 'Zelda: Tears of the Kingdom', subtitle: 'Nintendo Switch', priceINR: 4299, img: 'assets/game-zelda-totk.jpg' },
-    'forza-horizon-5': { id: 'forza-horizon-5', name: 'Forza Horizon 5', subtitle: 'Xbox · PC', priceINR: 3999, img: 'assets/game-forza-5.jpg' }
+    ps5: { id: 'ps5', name: 'PS5 Standard Edition', subtitle: 'PlayStation Console', priceINR: 49990, shippingINR: 0, img: 'assets/ps5-showcase.jpg' },
+    xbox: { id: 'xbox', name: 'Xbox Series X', subtitle: 'Xbox Console', priceINR: 49990, shippingINR: 0, img: 'assets/xbox-showcase.jpg' },
+    switch: { id: 'switch', name: 'Switch OLED', subtitle: 'Nintendo Console', priceINR: 27499, shippingINR: 0, img: 'assets/switch-showcase.jpg' },
+    'ps4-1tb': { id: 'ps4-1tb', name: 'PlayStation 4 (1TB Refurbished)', subtitle: 'Non-Jailbreak · Tested', priceINR: 20500, shippingINR: 220, img: 'assets/ps4-showcase.jpg' },
+    'psp-3000': { id: 'psp-3000', name: 'PSP 3000 (60+ Games)', subtitle: '32GB SanDisk · Charger · Box', priceINR: 8599, shippingINR: 220, img: 'assets/psp-showcase.jpg' },
+    'psp-2000': { id: 'psp-2000', name: 'PSP 2000 (60+ Games)', subtitle: '32GB SanDisk · Charger · Box', priceINR: 7490, shippingINR: 150, img: 'assets/psp-showcase.jpg' },
+    'psp-street': { id: 'psp-street', name: 'PSP Street (60+ Games)', subtitle: '32GB SanDisk · Charger · Box', priceINR: 6700, shippingINR: 190, img: 'assets/psp-showcase.jpg' },
+    'xbox-wireless-ctrl': { id: 'xbox-wireless-ctrl', name: 'Xbox Wireless Controller', subtitle: 'Wireless · Xbox / PC', priceINR: 5650, shippingINR: 90, img: 'assets/acc-xbox-wireless.webp' },
+    'xbox360-wireless-ctrl': { id: 'xbox360-wireless-ctrl', name: 'Xbox 360 Wireless Controller', subtitle: '2.4GHz Wireless', priceINR: 1750, shippingINR: 90, img: 'assets/acc-xbox360-wireless.webp' },
+    'mario-light': { id: 'mario-light', name: 'Mario Light', subtitle: 'Collectible Lamp', priceINR: 1690, shippingINR: 99, img: 'assets/acc-mario-light.webp' },
+    'ps-icon-light': { id: 'ps-icon-light', name: 'PS Icon Light', subtitle: 'PlayStation Symbols Lamp', priceINR: 1590, shippingINR: 99, img: 'assets/acc-ps-icon-light.webp' },
+    '8bit-retro': { id: '8bit-retro', name: '8-Bit Games System', subtitle: '2 Controllers · Light Gun · 99 Games', priceINR: 1250, shippingINR: 90, img: 'assets/acc-8bit-retro.webp' },
+    'xbox360-wired-ctrl': { id: 'xbox360-wired-ctrl', name: 'Xbox 360 Wired Controller', subtitle: 'USB Wired · Xbox 360 / PC', priceINR: 890, shippingINR: 90, img: 'assets/acc-xbox360-wired.webp' },
+    'psp-battery': { id: 'psp-battery', name: 'PSP Battery (2000 / 3000)', subtitle: 'Sony 3.6V 1200mAh Pack', priceINR: 750, shippingINR: 49, img: 'assets/acc-psp-battery.webp' },
+    'ps2-wireless-ctrl': { id: 'ps2-wireless-ctrl', name: 'PS2 Play X Wireless Controller', subtitle: 'PlayX 2.4GHz Wireless', priceINR: 690, shippingINR: 99, img: 'assets/acc-ps2-wireless.webp' },
+    'ps2-wired-ctrl': { id: 'ps2-wired-ctrl', name: 'PS2 Controller', subtitle: 'Wired · PlayStation 2', priceINR: 350, shippingINR: 0, img: 'assets/acc-ps2-wired.webp' },
+    'elden-ring': { id: 'elden-ring', name: 'Elden Ring', subtitle: 'PS5 · Xbox · PC', priceINR: 3499, shippingINR: 0, img: 'assets/game-elden-ring.jpg' },
+    'spider-man-2': { id: 'spider-man-2', name: 'Spider-Man 2', subtitle: 'PS5 Exclusive', priceINR: 4999, shippingINR: 0, img: 'assets/game-spiderman-2.jpg' },
+    'zelda-totk': { id: 'zelda-totk', name: 'Zelda: Tears of the Kingdom', subtitle: 'Nintendo Switch', priceINR: 4299, shippingINR: 0, img: 'assets/game-zelda-totk.jpg' },
+    'forza-horizon-5': { id: 'forza-horizon-5', name: 'Forza Horizon 5', subtitle: 'Xbox · PC', priceINR: 3999, shippingINR: 0, img: 'assets/game-forza-5.jpg' }
   };
 
   const CART_STORAGE_KEY = 'avg_bag_v1';
+  const PENDING_RZP_KEY = 'avg_pending_rzp_v1';
+  const ANALYTICS_CONSENT_KEY = 'avg_analytics_consent_v1';
+  const TRACKED_ORDERS_KEY = 'avg_tracked_orders_v1';
+
   const cartBtn = document.getElementById('cartBtn');
   const cartCount = document.getElementById('cartCount');
   const cartBackdrop = document.getElementById('cartBackdrop');
@@ -817,21 +837,197 @@
   const checkoutForm = document.getElementById('checkoutForm');
   const cartFooter = document.getElementById('cartFooter');
   const cartTotalEl = document.getElementById('cartTotal');
+  const cartShippingBreakout = document.getElementById('cartShippingBreakout');
+  const cartSubtotalLine = document.getElementById('cartSubtotalLine');
+  const cartShippingLine = document.getElementById('cartShippingLine');
   const cartAlert = document.getElementById('cartAlert');
+  const checkPendingPaymentBtn = document.getElementById('checkPendingPaymentBtn');
   const orderSuccessEl = document.getElementById('orderSuccess');
+  const orderSuccessBadge = document.getElementById('orderSuccessBadge');
+  const orderSuccessTitle = document.getElementById('orderSuccessTitle');
+  const orderSuccessNote = document.getElementById('orderSuccessNote');
   const orderReceiptGrid = document.getElementById('orderReceiptGrid');
+  const orderShareWaLink = document.getElementById('orderShareWaLink');
   const orderDoneBtn = document.getElementById('orderDoneBtn');
   const payWithRazorpayBtn = document.getElementById('payWithRazorpayBtn');
   const custNameInput = document.getElementById('custName');
   const custEmailInput = document.getElementById('custEmail');
   const custPhoneInput = document.getElementById('custPhone');
   const custAddressInput = document.getElementById('custAddress');
+  const custPinCodeInput = document.getElementById('custPinCode');
   const deliveryAddressGroup = document.getElementById('deliveryAddressGroup');
   const fulfillmentInputs = document.querySelectorAll('input[name="fulfillment"]');
+
+  let storeRuntimeConfig = {
+    cloudinaryCloudName: '',
+    manualUpi: {
+      upiId: 'manangupta88998@okicici',
+      merchantName: 'Manan Gupta · Adarsh Video Games',
+      whatsappNumber: '918899822334'
+    },
+    analytics: { gaMeasurementId: null, metaPixelId: null, requireConsent: true }
+  };
 
   let cart = loadSavedCart();
   let isCartOpen = false;
   let isProcessingPayment = false;
+  let razorpayLoadPromise = null;
+  let checkoutAttemptKey = '';
+  let checkoutAttemptSig = '';
+  let analyticsInitialized = false;
+
+  function makeIdempotencyKey() {
+    if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+      return window.crypto.randomUUID();
+    }
+    return 'avg-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
+  }
+
+  function getCurrentCartSignature(extra = '') {
+    return cart.map((e) => `${e.id}:${e.qty}`).join(',') + `|${getSelectedFulfillment()}|${extra}`;
+  }
+
+  function getStableIdempotencyKey(extra = '') {
+    const sig = getCurrentCartSignature(extra);
+    if (!checkoutAttemptKey || checkoutAttemptSig !== sig) {
+      checkoutAttemptKey = makeIdempotencyKey();
+      checkoutAttemptSig = sig;
+    }
+    return checkoutAttemptKey;
+  }
+
+  function resetIdempotencyKey() {
+    checkoutAttemptKey = '';
+    checkoutAttemptSig = '';
+  }
+
+  function ensureRazorpayLoaded() {
+    if (typeof window.Razorpay === 'function') return Promise.resolve();
+    if (razorpayLoadPromise) return razorpayLoadPromise;
+    razorpayLoadPromise = new Promise((resolve, reject) => {
+      const existing = document.querySelector('script[data-razorpay-sdk]');
+      if (existing) {
+        existing.addEventListener('load', () => resolve());
+        existing.addEventListener('error', () => reject(new Error('Razorpay failed to load.')));
+        return;
+      }
+      const script = document.createElement('script');
+      script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+      script.async = true;
+      script.setAttribute('data-razorpay-sdk', '1');
+      script.onload = () => resolve();
+      script.onerror = () => {
+        razorpayLoadPromise = null;
+        reject(new Error('Razorpay checkout failed to load. Check your connection or ad-blocker and refresh.'));
+      };
+      document.head.appendChild(script);
+    });
+    return razorpayLoadPromise;
+  }
+
+  function getPendingRazorpayRecord() {
+    try {
+      const raw = sessionStorage.getItem(PENDING_RZP_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function savePendingRazorpayRecord(rec) {
+    try {
+      if (!rec) {
+        sessionStorage.removeItem(PENDING_RZP_KEY);
+      } else {
+        sessionStorage.setItem(PENDING_RZP_KEY, JSON.stringify(rec));
+      }
+    } catch {}
+    syncPendingCheckButton();
+  }
+
+  function syncPendingCheckButton() {
+    if (!checkPendingPaymentBtn) return;
+    const pending = getPendingRazorpayRecord();
+    checkPendingPaymentBtn.classList.toggle('is-hidden', !(pending && pending.razorpayOrderId && pending.statusToken));
+  }
+
+  function initOptionalAnalytics() {
+    if (analyticsInitialized) return;
+    const { gaMeasurementId, metaPixelId, requireConsent } = storeRuntimeConfig.analytics || {};
+    if (!gaMeasurementId && !metaPixelId) return;
+
+    const consentBar = document.getElementById('analyticsConsentBar');
+    const acceptBtn = document.getElementById('consentAcceptBtn');
+    const declineBtn = document.getElementById('consentDeclineBtn');
+
+    let storedConsent = '';
+    try { storedConsent = localStorage.getItem(ANALYTICS_CONSENT_KEY) || ''; } catch {}
+
+    if (requireConsent && storedConsent !== 'granted') {
+      if (storedConsent !== 'denied' && consentBar) {
+        consentBar.classList.remove('is-hidden');
+        if (acceptBtn) {
+          acceptBtn.addEventListener('click', () => {
+            try { localStorage.setItem(ANALYTICS_CONSENT_KEY, 'granted'); } catch {}
+            consentBar.classList.add('is-hidden');
+            initOptionalAnalytics();
+          }, { once: true });
+        }
+        if (declineBtn) {
+          declineBtn.addEventListener('click', () => {
+            try { localStorage.setItem(ANALYTICS_CONSENT_KEY, 'denied'); } catch {}
+            consentBar.classList.add('is-hidden');
+          }, { once: true });
+        }
+      }
+      return;
+    }
+
+    analyticsInitialized = true;
+    if (gaMeasurementId) {
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = function gtag() { window.dataLayer.push(arguments); };
+      window.gtag('js', new Date());
+      window.gtag('config', gaMeasurementId, { anonymize_ip: true });
+      const s = document.createElement('script');
+      s.async = true;
+      s.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gaMeasurementId)}`;
+      document.head.appendChild(s);
+    }
+
+    if (metaPixelId && typeof window.fbq !== 'function') {
+      /* eslint-disable */
+      !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+      n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
+      n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+      t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
+      document,'script','https://connect.facebook.net/en_US/fbevents.js');
+      /* eslint-enable */
+      window.fbq('init', metaPixelId);
+      window.fbq('track', 'PageView');
+    }
+  }
+
+  function trackVerifiedPurchaseConversion(orderData) {
+    if (!analyticsInitialized || !orderData || !orderData.internalOrderId) return;
+    let tracked = [];
+    try { tracked = JSON.parse(sessionStorage.getItem(TRACKED_ORDERS_KEY) || '[]'); } catch {}
+    if (tracked.includes(orderData.internalOrderId)) return;
+    tracked.push(orderData.internalOrderId);
+    try { sessionStorage.setItem(TRACKED_ORDERS_KEY, JSON.stringify(tracked.slice(-20))); } catch {}
+
+    const valueINR = Number(orderData.amountINR || 0);
+    if (typeof window.gtag === 'function') {
+      window.gtag('event', 'purchase', {
+        transaction_id: orderData.internalOrderId,
+        value: valueINR,
+        currency: 'INR'
+      });
+    }
+    if (typeof window.fbq === 'function') {
+      window.fbq('track', 'Purchase', { value: valueINR, currency: 'INR' }, { eventID: orderData.internalOrderId });
+    }
+  }
 
   function loadSavedCart() {
     try {
@@ -890,7 +1086,11 @@
     cartDrawer.setAttribute('aria-hidden', String(!isCartOpen));
     cartBackdrop.setAttribute('aria-hidden', String(!isCartOpen));
     if (isCartOpen) {
+      if (window.location.protocol !== 'file:') {
+        ensureRazorpayLoaded().catch(() => {});
+      }
       renderCart();
+      syncPendingCheckButton();
       setTimeout(() => (cartClose ? cartClose.focus() : null), 150);
     }
   }
@@ -908,8 +1108,31 @@
   }
 
   fulfillmentInputs.forEach((input) => {
-    input.addEventListener('change', syncDeliveryAddressVisibility);
+    input.addEventListener('change', () => {
+      syncDeliveryAddressVisibility();
+      renderCart();
+    });
   });
+
+  function calculateCartTotals() {
+    let subtotalINR = 0;
+    let maxShipINR = 0;
+    for (const entry of cart) {
+      const product = STORE_CATALOG[entry.id];
+      if (!product) continue;
+      subtotalINR += product.priceINR * entry.qty;
+      const ship = Number.isInteger(product.shippingINR) && product.shippingINR > 0 ? product.shippingINR : 0;
+      if (ship > maxShipINR) maxShipINR = ship;
+    }
+    const fulfillment = getSelectedFulfillment();
+    const shippingINR = fulfillment === 'delivery' ? maxShipINR : 0;
+    return {
+      subtotalINR,
+      shippingINR,
+      totalINR: subtotalINR + shippingINR,
+      fulfillment
+    };
+  }
 
   function renderCart() {
     const totalCount = cart.reduce((sum, item) => sum + item.qty, 0);
@@ -933,11 +1156,9 @@
     if (!cartItemsEl) return;
     cartItemsEl.replaceChildren();
 
-    let totalINR = 0;
     cart.forEach((entry) => {
       const product = STORE_CATALOG[entry.id];
       if (!product) return;
-      totalINR += product.priceINR * entry.qty;
 
       const row = document.createElement('div');
       row.className = 'cart-item';
@@ -960,7 +1181,8 @@
       title.textContent = product.name;
       const sub = document.createElement('div');
       sub.className = 'cart-item-sub';
-      sub.textContent = `${formatINR(product.priceINR)} · ${product.subtitle}`;
+      const shipNote = product.shippingINR > 0 ? ` · +₹${product.shippingINR} ship` : '';
+      sub.textContent = `${formatINR(product.priceINR)}${shipNote} · ${product.subtitle}`;
       meta.append(title, sub);
 
       const ctrl = document.createElement('div');
@@ -996,7 +1218,17 @@
       cartItemsEl.appendChild(row);
     });
 
-    if (cartTotalEl) cartTotalEl.textContent = formatINR(totalINR);
+    const totals = calculateCartTotals();
+    if (cartShippingBreakout && cartSubtotalLine && cartShippingLine) {
+      if (totals.fulfillment === 'delivery' && totals.shippingINR > 0) {
+        cartSubtotalLine.textContent = `Subtotal ${formatINR(totals.subtotalINR)}`;
+        cartShippingLine.textContent = `Delivery ${formatINR(totals.shippingINR)}`;
+        cartShippingBreakout.classList.remove('is-hidden');
+      } else {
+        cartShippingBreakout.classList.add('is-hidden');
+      }
+    }
+    if (cartTotalEl) cartTotalEl.textContent = formatINR(totals.totalINR);
     syncDeliveryAddressVisibility();
   }
 
@@ -1058,16 +1290,57 @@
     renderCart();
   }
 
-  function showVerifiedReceipt(receiptData) {
+  function notifyWhatsappOpened(orderId, statusToken) {
+    if (!orderId || !statusToken || window.location.protocol === 'file:') return;
+    fetch('/api/orders/whatsapp-opened', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ orderId, statusToken }),
+      keepalive: true
+    }).catch(() => {});
+  }
+
+  function buildOrderWhatsAppUrl(summaryLines) {
+    const waNum = storeRuntimeConfig.manualUpi?.whatsappNumber || '918899822334';
+    return `https://wa.me/${waNum}?text=${encodeURIComponent(summaryLines.join('\n'))}`;
+  }
+
+  function showVerifiedReceipt(receiptData, mode = 'razorpay') {
     if (!orderSuccessEl || !orderReceiptGrid) return;
     orderReceiptGrid.replaceChildren();
 
+    const isCod = mode === 'cod';
+    orderSuccessEl.classList.toggle('is-pending', isCod);
+    if (orderSuccessBadge) {
+      orderSuccessBadge.textContent = isCod ? 'Order Saved — Cash on Delivery' : 'Payment Verified';
+    }
+    if (orderSuccessTitle) {
+      orderSuccessTitle.textContent = isCod ? 'COD Order Recorded' : 'Order Confirmed';
+    }
+    if (orderSuccessNote) {
+      if (isCod) {
+        orderSuccessNote.textContent = 'Your order has been saved with Pending status. Click below to open WhatsApp and press Send to confirm dispatch with our team.';
+        orderSuccessNote.classList.remove('is-hidden');
+      } else {
+        orderSuccessNote.textContent = 'Your payment is verified and your order is recorded. You can optionally share this confirmation on WhatsApp below.';
+        orderSuccessNote.classList.remove('is-hidden');
+      }
+    }
+
     const rows = [
-      ['Order ID', receiptData.orderId],
-      ['Payment ID', receiptData.paymentId],
-      ['Receipt', receiptData.receipt],
-      ['Amount Paid', formatINR(receiptData.amountINR)],
-      ['Fulfillment', receiptData.fulfillment === 'delivery' ? 'Local Delivery' : 'In-Store Pickup']
+      ['Order ID', receiptData.internalOrderId || receiptData.orderId],
+      ...(isCod
+        ? [['Payment', 'Cash on Delivery (Pending)']]
+        : [
+          ['Razorpay Order', receiptData.orderId],
+          ['Payment ID', receiptData.paymentId],
+          ['Receipt', receiptData.receipt]
+        ]),
+      ...(receiptData.shippingINR > 0
+        ? [['Subtotal', formatINR(receiptData.subtotalINR)], ['Delivery Shipping', formatINR(receiptData.shippingINR)]]
+        : []),
+      [isCod ? 'Payable Total' : 'Amount Paid', formatINR(receiptData.amountINR ?? receiptData.totalINR)],
+      ['Fulfillment', receiptData.fulfillment === 'delivery' ? 'Pan-India Delivery' : 'Jammu Store Pickup']
     ];
 
     rows.forEach(([k, v]) => {
@@ -1081,9 +1354,46 @@
       orderReceiptGrid.appendChild(row);
     });
 
+    if (orderShareWaLink) {
+      const itemText = (receiptData.items || []).map((i) => `- ${i.name} x${i.qty}`).join('\n');
+      const waLines = isCod
+        ? [
+          '*ADARSH VIDEO GAMES · COD ORDER*',
+          `Order ID: ${receiptData.orderId}`,
+          itemText,
+          `Payable Total: ${formatINR(receiptData.totalINR)}${receiptData.shippingINR > 0 ? ` (incl. ₹${receiptData.shippingINR} shipping)` : ''}`,
+          `Payment Status: Cash on Delivery (Pending)`,
+          `Fulfillment: ${receiptData.fulfillment === 'delivery' ? `${receiptData.address || ''}${receiptData.pinCode ? ` (PIN: ${receiptData.pinCode})` : ''}` : 'Jammu Store Pickup'}`,
+          '',
+          'Please confirm dispatch!'
+        ]
+        : [
+          '*ADARSH VIDEO GAMES · PAID ORDER*',
+          `Order ID: ${receiptData.internalOrderId || receiptData.orderId}`,
+          `Payment ID: ${receiptData.paymentId}`,
+          itemText,
+          `Amount Paid: ${formatINR(receiptData.amountINR)}`,
+          `Payment Status: Verified Paid`,
+          `Fulfillment: ${receiptData.fulfillment === 'delivery' ? 'Pan-India Delivery' : 'Jammu Store Pickup'}`
+        ];
+      orderShareWaLink.href = buildOrderWhatsAppUrl(waLines);
+      orderShareWaLink.textContent = isCod
+        ? 'Open WhatsApp & Press Send to Confirm ↗'
+        : 'Share Order on WhatsApp (Optional) ↗';
+      orderShareWaLink.onclick = () => {
+        notifyWhatsappOpened(receiptData.internalOrderId || receiptData.orderId, receiptData.statusToken);
+      };
+      orderShareWaLink.classList.remove('is-hidden');
+    }
+
     orderSuccessEl.classList.remove('is-hidden');
     cart = [];
     saveCart();
+    resetIdempotencyKey();
+    if (!isCod) {
+      savePendingRazorpayRecord(null);
+      trackVerifiedPurchaseConversion(receiptData);
+    }
     renderCart();
   }
 
@@ -1093,6 +1403,7 @@
       emailEl = custEmailInput,
       phoneEl = custPhoneInput,
       addressEl = custAddressInput,
+      pinEl = custPinCodeInput,
       fulfillment = getSelectedFulfillment(),
       requireEmail = true,
       requireAddressOnDelivery = true,
@@ -1104,6 +1415,7 @@
     const email = emailEl ? emailEl.value.trim() : '';
     const phone = phoneEl ? phoneEl.value.trim() : '';
     const address = addressEl ? addressEl.value.trim() : '';
+    let pinCode = pinEl ? pinEl.value.trim() : '';
 
     if (name.length < 2) {
       alertFn(`Please enter your full name${codLabel}.`);
@@ -1115,17 +1427,82 @@
       if (emailEl) emailEl.focus();
       return null;
     }
+    if (!requireEmail && email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+      alertFn('Please enter a valid email address.');
+      if (emailEl) emailEl.focus();
+      return null;
+    }
     if (!/^\+?\d{10,15}$/.test(phone.replace(/[\s()-]/g, ''))) {
-      alertFn('Please enter a valid 10-15 digit phone/WhatsApp number.');
+      alertFn('Please enter a valid 10–15 digit phone/WhatsApp number.');
       if (phoneEl) phoneEl.focus();
       return null;
     }
-    if (requireAddressOnDelivery && fulfillment === 'delivery' && address.length < 5) {
-      alertFn('Please enter your delivery address with PIN code.');
-      if (addressEl) addressEl.focus();
+    if (requireAddressOnDelivery && fulfillment === 'delivery') {
+      if (address.length < 5) {
+        alertFn('Please enter your delivery address.');
+        if (addressEl) addressEl.focus();
+        return null;
+      }
+      if (!pinCode) {
+        const embedded = /\b([1-9]\d{5})\b/.exec(address);
+        if (embedded) pinCode = embedded[1];
+      }
+      if (!/^[1-9]\d{5}$/.test(pinCode)) {
+        alertFn('Please enter a valid 6-digit PIN code for delivery.');
+        if (pinEl) pinEl.focus();
+        else if (addressEl) addressEl.focus();
+        return null;
+      }
+    } else if (pinCode && !/^[1-9]\d{5}$/.test(pinCode)) {
+      alertFn('PIN code must be a valid 6-digit number.');
+      if (pinEl) pinEl.focus();
       return null;
     }
-    return { name, email, phone, fulfillment, address };
+
+    return { name, email, phone, fulfillment, address, pinCode };
+  }
+
+  async function checkPendingRazorpayOrder(silent = false) {
+    const pending = getPendingRazorpayRecord();
+    if (!pending || !pending.razorpayOrderId || !pending.statusToken || window.location.protocol === 'file:') {
+      return false;
+    }
+    try {
+      const res = await fetch('/api/checkout/status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          razorpayOrderId: pending.razorpayOrderId,
+          statusToken: pending.statusToken
+        })
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.order) return false;
+      const ord = data.order;
+      if (ord.paymentStatus === 'paid') {
+        clearCartAlert();
+        showVerifiedReceipt(ord, 'razorpay');
+        setCartOpen(true);
+        return true;
+      }
+      if (ord.paymentStatus === 'authorized') {
+        if (!silent) {
+          showCartAlert(`Order ${ord.internalOrderId} payment is authorized and awaiting bank capture confirmation. Please do not pay again.`, true);
+        }
+        return false;
+      }
+      if (!silent) {
+        showCartAlert(`Previous order ${ord.internalOrderId} status: ${ord.paymentStatus}. You may retry payment if needed.`);
+      }
+      return false;
+    } catch {
+      if (!silent) showCartAlert('Unable to reach server to check payment status. Please try again.');
+      return false;
+    }
+  }
+
+  if (checkPendingPaymentBtn) {
+    checkPendingPaymentBtn.addEventListener('click', () => checkPendingRazorpayOrder(false));
   }
 
   async function startRazorpayCheckout() {
@@ -1139,37 +1516,60 @@
 
     const customer = validateCheckoutCustomer({ requireEmail: true });
     if (!customer) return;
-    const { name, email, phone, fulfillment, address } = customer;
-
-    if (typeof window.Razorpay !== 'function') {
-      showCartAlert('Razorpay checkout failed to load. Check your connection or ad-blocker and refresh.');
-      return;
-    }
+    const { name, email, phone, fulfillment, address, pinCode } = customer;
 
     isProcessingPayment = true;
     if (payWithRazorpayBtn) {
       payWithRazorpayBtn.disabled = true;
-      payWithRazorpayBtn.textContent = 'Creating order…';
+      payWithRazorpayBtn.textContent = 'Preparing secure checkout…';
     }
 
+    try {
+      await ensureRazorpayLoaded();
+    } catch (sdkErr) {
+      showCartAlert(sdkErr.message || 'Razorpay checkout failed to load.');
+      isProcessingPayment = false;
+      if (payWithRazorpayBtn) {
+        payWithRazorpayBtn.disabled = false;
+        payWithRazorpayBtn.textContent = 'Pay with Razorpay';
+      }
+      return;
+    }
+
+    if (payWithRazorpayBtn) payWithRazorpayBtn.textContent = 'Creating order…';
     const checkoutController = new AbortController();
     const checkoutTimeoutId = setTimeout(() => checkoutController.abort(), 15000);
+    const idempotencyKey = getStableIdempotencyKey(`rzp:${email}:${phone}:${pinCode}`);
 
     try {
       const orderRes = await fetch('/api/checkout/create-order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          idempotencyKey,
           items: cart.map((entry) => ({ id: entry.id, qty: entry.qty })),
-          customer: { name, email, phone, fulfillment, address }
+          customer: { name, email, phone, fulfillment, address, pinCode }
         }),
         signal: checkoutController.signal
       });
       clearTimeout(checkoutTimeoutId);
 
       const orderData = await orderRes.json().catch(() => null);
+      if (orderRes.status === 409 && orderData?.alreadyPaid && orderData?.order) {
+        clearCartAlert();
+        showVerifiedReceipt(orderData.order, 'razorpay');
+        return;
+      }
       if (!orderRes.ok || !orderData?.orderId) {
         throw new Error(orderData?.error || 'Could not start Razorpay checkout.');
+      }
+
+      if (orderData.statusToken) {
+        savePendingRazorpayRecord({
+          internalOrderId: orderData.internalOrderId,
+          razorpayOrderId: orderData.orderId,
+          statusToken: orderData.statusToken
+        });
       }
 
       let paymentFailedMsg = '';
@@ -1178,7 +1578,7 @@
         amount: orderData.amount,
         currency: orderData.currency,
         name: 'Adarsh Video Games',
-        description: `Order ${orderData.receipt}`,
+        description: `Order ${orderData.internalOrderId || orderData.receipt}`,
         order_id: orderData.orderId,
         prefill: {
           name: orderData.customer?.name || name,
@@ -1188,10 +1588,12 @@
         theme: { color: '#e53935' },
         modal: {
           ondismiss: () => {
-            showCartAlert(paymentFailedMsg || 'Payment cancelled. Your bag is saved if you would like to try again.');
+            showCartAlert(paymentFailedMsg || 'Payment modal closed. If money was debited, click "Check Previous Payment Status" below before trying again.');
+            syncPendingCheckButton();
           }
         },
         handler: async (rzpResponse) => {
+          showCartAlert('Verifying payment with Razorpay…', true);
           try {
             const verifyRes = await fetch('/api/checkout/verify', {
               method: 'POST',
@@ -1203,13 +1605,19 @@
               })
             });
             const verifyData = await verifyRes.json().catch(() => null);
+            if (verifyRes.status === 202 && verifyData?.pendingCapture) {
+              showCartAlert(verifyData.message || 'Payment is authorized and awaiting bank capture. Please do not pay again.', true);
+              syncPendingCheckButton();
+              return;
+            }
             if (!verifyRes.ok || !verifyData?.verified) {
               throw new Error(verifyData?.error || 'Payment verification failed.');
             }
             clearCartAlert();
-            showVerifiedReceipt(verifyData);
+            showVerifiedReceipt(verifyData, 'razorpay');
           } catch (verifyErr) {
-            showCartAlert(verifyErr.message || 'Could not verify payment. Contact the store with your Payment ID.');
+            showCartAlert(verifyErr.message || 'Could not verify payment immediately. Click "Check Previous Payment Status" below before retrying.');
+            syncPendingCheckButton();
           }
         }
       });
@@ -1222,7 +1630,7 @@
       rzp.open();
     } catch (err) {
       if (err && err.name === 'AbortError') {
-        showCartAlert('Order creation timed out. Please try again.');
+        showCartAlert('Order creation timed out. If your connection was slow, tap Pay again safely.');
       } else {
         showCartAlert(err.message || 'Unable to initiate payment right now.');
       }
@@ -1265,40 +1673,86 @@
 
   const orderCodBtn = document.getElementById('orderCodBtn');
   if (orderCodBtn) {
-    orderCodBtn.addEventListener('click', () => {
-      if (!cart.length) return;
+    orderCodBtn.addEventListener('click', async () => {
+      if (!cart.length || isProcessingPayment) return;
       clearCartAlert();
+
+      if (window.location.protocol === 'file:') {
+        showCartAlert('Ordering requires the backend server (run "node server.js").');
+        return;
+      }
+
       const customer = validateCheckoutCustomer({
         requireEmail: false,
         codLabel: ' for Cash on Delivery'
       });
       if (!customer) return;
-      const { name, phone, fulfillment, address } = customer;
 
-      let total = 0;
-      const lines = cart.map((entry) => {
-        const p = STORE_CATALOG[entry.id];
-        if (!p) return '';
-        total += p.priceINR * entry.qty;
-        return `- ${p.name} x${entry.qty} (${formatINR(p.priceINR * entry.qty)})`;
-      }).filter(Boolean);
+      isProcessingPayment = true;
+      orderCodBtn.disabled = true;
+      const origText = orderCodBtn.textContent;
+      orderCodBtn.textContent = 'Saving COD order…';
 
-      const summary = [
-        'Hi Adarsh Video Games! I would like to place a COD order:',
-        ...lines,
-        `Estimated Total: ${formatINR(total)}`,
-        `Name: ${name}`,
-        `Phone: ${phone}`,
-        fulfillment === 'delivery' ? `Delivery Address: ${address}` : 'Fulfillment: Jammu Store Pickup'
-      ].join('\n');
+      try {
+        const idempotencyKey = getStableIdempotencyKey(`cod:${customer.phone}:${customer.pinCode}`);
+        const res = await fetch('/api/orders/cod', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            idempotencyKey,
+            items: cart.map((entry) => ({ id: entry.id, qty: entry.qty })),
+            customer
+          })
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data?.orderId) {
+          throw new Error(data?.error || 'Could not record COD order.');
+        }
 
-      const waUrl = `https://wa.me/918899822334?text=${encodeURIComponent(summary)}`;
-      window.open(waUrl, '_blank', 'noopener,noreferrer');
+        const itemLines = data.items.map((i) => `- ${i.name} x${i.qty} (${formatINR(i.lineTotalINR)})`);
+        const summary = [
+          '*ADARSH VIDEO GAMES · COD ORDER*',
+          `Order ID: ${data.orderId}`,
+          ...itemLines,
+          ...(data.shippingINR > 0 ? [`Subtotal: ${formatINR(data.subtotalINR)}`, `Shipping: ${formatINR(data.shippingINR)}`] : []),
+          `Payable Total: ${formatINR(data.totalINR)}`,
+          `Payment: Cash on Delivery (Pending)`,
+          `Name: ${customer.name}`,
+          `Phone: ${customer.phone}`,
+          customer.fulfillment === 'delivery'
+            ? `Delivery Address: ${customer.address} (PIN: ${customer.pinCode})`
+            : 'Fulfillment: Jammu Store Pickup',
+          '',
+          'Please confirm dispatch!'
+        ];
+
+        const waUrl = buildOrderWhatsAppUrl(summary);
+        window.open(waUrl, '_blank', 'noopener,noreferrer');
+        notifyWhatsappOpened(data.orderId, data.statusToken);
+
+        showVerifiedReceipt({
+          orderId: data.orderId,
+          internalOrderId: data.orderId,
+          statusToken: data.statusToken,
+          subtotalINR: data.subtotalINR,
+          shippingINR: data.shippingINR,
+          totalINR: data.totalINR,
+          fulfillment: customer.fulfillment,
+          address: customer.address,
+          pinCode: customer.pinCode,
+          items: data.items
+        }, 'cod');
+      } catch (err) {
+        showCartAlert(err.message || 'Unable to place COD order right now.');
+      } finally {
+        isProcessingPayment = false;
+        orderCodBtn.disabled = false;
+        orderCodBtn.textContent = origText;
+      }
     });
   }
 
-  /* ---- Direct UPI Concierge Vault + Auto WhatsApp Dispatch ---- */
-  const STORE_UPI_ID = 'manangupta88998@okicici';
+  /* ---- Direct UPI Concierge Vault + Server Order Persistence ---- */
   const upiBackdrop = document.getElementById('upiBackdrop');
   const upiPayModal = document.getElementById('upiPayModal');
   const upiModalClose = document.getElementById('upiModalClose');
@@ -1315,6 +1769,7 @@
   const upiQuickName = document.getElementById('upiQuickName');
   const upiQuickPhone = document.getElementById('upiQuickPhone');
   const upiQuickAddress = document.getElementById('upiQuickAddress');
+  const upiQuickPin = document.getElementById('upiQuickPin');
   const upiGeoBtn = document.getElementById('upiGeoBtn');
   const upiGeoBtnLabel = document.getElementById('upiGeoBtnLabel');
   const upiGeoStatus = document.getElementById('upiGeoStatus');
@@ -1328,19 +1783,26 @@
   const upiConfirmWaBtn = document.getElementById('upiConfirmWaBtn');
   const upiSentPanel = document.getElementById('upiSentPanel');
   const upiSentRef = document.getElementById('upiSentRef');
+  const upiSentDesc = document.getElementById('upiSentDesc');
   const upiReopenWaLink = document.getElementById('upiReopenWaLink');
   const upiDoneBtn = document.getElementById('upiDoneBtn');
   const payWithUpiBtn = document.getElementById('payWithUpiBtn');
 
   let isUpiOpen = false;
   let upiMode = 'cart';
-  let activeUpiRef = '';
+  let activeUpiIdemKey = '';
   let activeUpiAmount = 0;
   let activeUpiCustomer = null;
   let activeUpiLines = [];
-  let activeGeoMapsUrl = '';
+  let activeGeoLocation = null;
   let activeShotName = '';
+  let activeShotDataUrl = '';
+  let isSubmittingManualUpi = false;
   let copyResetTimer = null;
+
+  function getStoreUpiId() {
+    return storeRuntimeConfig.manualUpi?.upiId || 'manangupta88998@okicici';
+  }
 
   function showUpiAlert(msg) {
     if (!upiModalAlert) return;
@@ -1361,10 +1823,10 @@
     }
     if (upiDeepLinkBtn) {
       const params = new URLSearchParams({
-        pa: STORE_UPI_ID,
+        pa: getStoreUpiId(),
         pn: 'Adarsh Video Games',
         cu: 'INR',
-        tn: activeUpiRef ? `Order ${activeUpiRef}` : 'Adarsh Video Games Order'
+        tn: 'Adarsh Video Games Order'
       });
       if (cleanAmt > 0) params.set('am', String(cleanAmt));
       upiDeepLinkBtn.href = `upi://pay?${params.toString()}`;
@@ -1375,19 +1837,21 @@
     if (!upiPayModal || !upiBackdrop) return;
     showUpiAlert('');
     upiMode = mode;
-
-    const nowTag = String(Date.now()).slice(-4);
-    const randTag = String(Math.floor(10 + Math.random() * 89));
-    activeUpiRef = `AVG-${nowTag}-${randTag}`;
+    activeUpiIdemKey = makeIdempotencyKey();
     activeShotName = '';
-    if (upiRefBadge) upiRefBadge.textContent = `REF: ${activeUpiRef}`;
-    if (upiSentRef) upiSentRef.textContent = activeUpiRef;
+    activeShotDataUrl = '';
+
+    if (upiRefBadge) upiRefBadge.textContent = 'DIRECT UPI';
+    if (upiSentRef) upiSentRef.textContent = 'AVG-...';
     if (upiUtrInput) upiUtrInput.value = '';
     if (upiShotInput) upiShotInput.value = '';
-    if (upiShotLabel) upiShotLabel.textContent = 'Verify Payment Screenshot Here (Optional)';
+    if (upiShotLabel) upiShotLabel.textContent = 'Attach Payment Screenshot (Optional · PNG/JPG/WebP, max 2 MB)';
     if (upiShotPreview) upiShotPreview.classList.add('is-hidden');
     if (upiFormWrap) upiFormWrap.classList.remove('is-hidden');
     if (upiSentPanel) upiSentPanel.classList.add('is-hidden');
+
+    const upiIdText = document.getElementById('upiIdText');
+    if (upiIdText) upiIdText.textContent = getStoreUpiId();
 
     if (mode === 'cart') {
       if (!cart.length) return;
@@ -1396,14 +1860,12 @@
       if (!customer) return;
 
       activeUpiCustomer = customer;
-      let total = 0;
+      const totals = calculateCartTotals();
       activeUpiLines = cart
         .map((entry) => {
           const p = STORE_CATALOG[entry.id];
           if (!p) return null;
-          const lineAmt = p.priceINR * entry.qty;
-          total += lineAmt;
-          return `• ${p.name} ×${entry.qty} (${formatINR(lineAmt)})`;
+          return `• ${p.name} ×${entry.qty} (${formatINR(p.priceINR * entry.qty)})`;
         })
         .filter(Boolean);
 
@@ -1411,19 +1873,22 @@
       if (upiQuickFields) upiQuickFields.classList.add('is-hidden');
       if (upiOrderSummary) {
         upiOrderSummary.replaceChildren();
-        [
+        const summaryDisplay = [
           ...activeUpiLines,
+          ...(totals.shippingINR > 0 ? [`Delivery Shipping: ${formatINR(totals.shippingINR)}`] : []),
+          `Total Payable: ${formatINR(totals.totalINR)}`,
           `Customer: ${customer.name} · ${customer.phone}`,
           customer.fulfillment === 'delivery'
-            ? `Ship to: ${customer.address}`
+            ? `Ship to: ${customer.address} (PIN: ${customer.pinCode})`
             : 'Fulfillment: Jammu Store Pickup'
-        ].forEach((line) => {
+        ];
+        summaryDisplay.forEach((line) => {
           const div = document.createElement('div');
           div.textContent = line;
           upiOrderSummary.appendChild(div);
         });
       }
-      updateUpiAmountDisplay(total);
+      updateUpiAmountDisplay(totals.totalINR);
       setCartOpen(false);
     } else {
       activeUpiCustomer = null;
@@ -1477,9 +1942,10 @@
 
   if (upiCopyBtn) {
     upiCopyBtn.addEventListener('click', async () => {
+      const id = getStoreUpiId();
       try {
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          await navigator.clipboard.writeText(STORE_UPI_ID);
+          await navigator.clipboard.writeText(id);
         }
         upiCopyBtn.textContent = 'Copied ✓';
         clearTimeout(copyResetTimer);
@@ -1487,7 +1953,7 @@
           upiCopyBtn.textContent = 'Copy UPI';
         }, 1600);
       } catch {
-        upiCopyBtn.textContent = STORE_UPI_ID;
+        upiCopyBtn.textContent = id;
       }
     });
   }
@@ -1495,19 +1961,24 @@
   if (upiGeoBtn) {
     upiGeoBtn.addEventListener('click', () => {
       if (!navigator.geolocation) {
-        if (upiGeoStatus) upiGeoStatus.textContent = 'GPS not supported in this browser; address text will be sent.';
+        if (upiGeoStatus) upiGeoStatus.textContent = 'GPS not supported in this browser; delivery address text will be used.';
         return;
       }
       if (upiGeoBtnLabel) upiGeoBtnLabel.textContent = 'Locating…';
       upiGeoBtn.disabled = true;
       navigator.geolocation.getCurrentPosition(
         (pos) => {
-          const lat = pos.coords.latitude.toFixed(6);
-          const lng = pos.coords.longitude.toFixed(6);
-          activeGeoMapsUrl = `https://maps.google.com/?q=${lat},${lng}`;
+          const lat = Number(pos.coords.latitude.toFixed(6));
+          const lng = Number(pos.coords.longitude.toFixed(6));
+          activeGeoLocation = {
+            lat,
+            lng,
+            mapsUrl: `https://maps.google.com/?q=${lat},${lng}`,
+            consented: true
+          };
           if (upiGeoBtnLabel) upiGeoBtnLabel.textContent = 'Location Pinned ✓';
           if (upiGeoStatus) {
-            upiGeoStatus.textContent = `Live Maps pin attached (${lat}, ${lng})`;
+            upiGeoStatus.textContent = `Consent given · Maps pin attached (${lat}, ${lng})`;
             upiGeoStatus.classList.add('is-pinned');
           }
           upiGeoBtn.disabled = false;
@@ -1526,32 +1997,49 @@
     upiShotInput.addEventListener('change', () => {
       const file = upiShotInput.files && upiShotInput.files[0];
       if (!file) return;
-      if (!file.type || !file.type.startsWith('image/')) {
-        showUpiAlert('Please select an image screenshot (PNG or JPG).');
+      if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+        showUpiAlert('Please select a PNG, JPG, or WebP payment screenshot.');
+        upiShotInput.value = '';
+        return;
+      }
+      if (file.size > 2 * 1024 * 1024) {
+        showUpiAlert('Payment screenshot must be 2 MB or smaller.');
+        upiShotInput.value = '';
         return;
       }
       showUpiAlert('');
       activeShotName = file.name.slice(0, 64);
       if (upiShotLabel) upiShotLabel.textContent = `Selected: ${activeShotName}`;
-      if (upiShotMeta) upiShotMeta.textContent = `Verified (${activeShotName}) — attach inside WhatsApp chat`;
+      if (upiShotMeta) {
+        upiShotMeta.textContent = 'Preview ready — will be stored privately if supported, and attach manually in WhatsApp';
+      }
       const reader = new FileReader();
       reader.onload = () => {
         const result = String(reader.result || '');
-        if (upiShotThumb && /^data:image\//i.test(result)) {
-          upiShotThumb.src = result;
+        if (/^data:image\/(png|jpeg|jpg|webp);base64,/i.test(result)) {
+          activeShotDataUrl = result;
+          if (upiShotThumb) upiShotThumb.src = result;
+          if (upiShotPreview) upiShotPreview.classList.remove('is-hidden');
         }
-        if (upiShotPreview) upiShotPreview.classList.remove('is-hidden');
       };
       reader.readAsDataURL(file);
     });
   }
 
   if (upiConfirmWaBtn) {
-    upiConfirmWaBtn.addEventListener('click', () => {
+    upiConfirmWaBtn.addEventListener('click', async () => {
+      if (isSubmittingManualUpi) return;
       showUpiAlert('');
+
+      if (window.location.protocol === 'file:') {
+        showUpiAlert('Submitting a manual UPI order requires the backend server (run "node server.js").');
+        return;
+      }
+
       let customer = activeUpiCustomer;
       let orderLines = activeUpiLines;
-      let amountNum = activeUpiAmount;
+      let quickAmountINR = 0;
+      let quickNote = '';
 
       if (upiMode === 'quick') {
         const parsedAmt = upiQuickAmount ? Math.round(Number.parseFloat(upiQuickAmount.value || '0')) : 0;
@@ -1560,8 +2048,8 @@
           if (upiQuickAmount) upiQuickAmount.focus();
           return;
         }
-        const itemNote = upiQuickNote ? upiQuickNote.value.trim() : '';
-        if (itemNote.length < 2) {
+        quickNote = upiQuickNote ? upiQuickNote.value.trim() : '';
+        if (quickNote.length < 2) {
           showUpiAlert('Please enter the item name or repair/service details.');
           if (upiQuickNote) upiQuickNote.focus();
           return;
@@ -1571,61 +2059,131 @@
           emailEl: null,
           phoneEl: upiQuickPhone,
           addressEl: upiQuickAddress,
+          pinEl: upiQuickPin,
           fulfillment: 'pickup',
           requireEmail: false,
           requireAddressOnDelivery: false,
           alertFn: showUpiAlert
         });
         if (!customer) return;
-        amountNum = parsedAmt;
-        orderLines = [`• ${itemNote} (${formatINR(amountNum)})`];
-      } else if (!customer || amountNum <= 0) {
-        showUpiAlert('Bag total or customer details missing.');
+        quickAmountINR = parsedAmt;
+        orderLines = [`• ${quickNote} (${formatINR(quickAmountINR)})`];
+      } else if (!customer || !cart.length) {
+        showUpiAlert('Bag items or customer details missing.');
         return;
       }
 
-      const utrVal = upiUtrInput ? upiUtrInput.value.trim() : '';
-      const msgLines = [
-        '*ADARSH VIDEO GAMES · DIRECT UPI PAYMENT*',
-        `Order Ref: ${activeUpiRef}`,
-        `Amount Paid: ${formatINR(amountNum)}`,
-        `Paid To UPI: ${STORE_UPI_ID} (Manan Gupta)`,
-        `UTR / Txn Ref: ${utrVal || 'Attaching screenshot below'}`,
-        `Screenshot: ${activeShotName ? `${activeShotName} (attaching below)` : 'Attaching payment screenshot below'}`,
-        '',
-        '*ORDER ITEMS:*',
-        ...orderLines,
-        '',
-        '*CUSTOMER & LOCATION:*',
-        `Name: ${customer.name}`,
-        `Phone: ${customer.phone}`
-      ];
-      if (customer.email) msgLines.push(`Email: ${customer.email}`);
-      if (upiMode === 'quick') {
-        msgLines.push(`Address / Note: ${customer.address || 'Jammu Store Pickup'}`);
-      } else {
-        msgLines.push(
-          customer.fulfillment === 'delivery'
-            ? `Delivery Address: ${customer.address}`
-            : 'Fulfillment: Jammu Store Pickup'
-        );
+      const utrVal = upiUtrInput ? upiUtrInput.value.trim().toUpperCase() : '';
+      if (utrVal && !/^[A-Z0-9_-]{6,32}$/.test(utrVal)) {
+        showUpiAlert('UPI UTR / Transaction Reference should be 6–32 alphanumeric characters.');
+        if (upiUtrInput) upiUtrInput.focus();
+        return;
       }
-      if (activeGeoMapsUrl) {
-        msgLines.push(`Live GPS Location: ${activeGeoMapsUrl}`);
-      }
-      msgLines.push('', 'Please confirm once received!');
 
-      const waUrl = `https://wa.me/918899822334?text=${encodeURIComponent(msgLines.join('\n'))}`;
-      if (upiReopenWaLink) upiReopenWaLink.href = waUrl;
-      window.open(waUrl, '_blank', 'noopener,noreferrer');
+      isSubmittingManualUpi = true;
+      upiConfirmWaBtn.disabled = true;
+      const origBtnLabel = upiConfirmWaBtn.textContent;
+      upiConfirmWaBtn.textContent = 'Submitting order…';
 
-      if (upiFormWrap) upiFormWrap.classList.add('is-hidden');
-      if (upiSentPanel) upiSentPanel.classList.remove('is-hidden');
+      try {
+        const payload = {
+          idempotencyKey: activeUpiIdemKey,
+          mode: upiMode,
+          ...(upiMode === 'quick'
+            ? { quickAmountINR, quickNote }
+            : { items: cart.map((entry) => ({ id: entry.id, qty: entry.qty })) }),
+          customer: {
+            ...customer,
+            ...(activeGeoLocation ? { location: activeGeoLocation } : {})
+          },
+          ...(utrVal ? { utr: utrVal } : {}),
+          ...(activeShotDataUrl ? { receiptData: activeShotDataUrl } : {})
+        };
 
-      if (upiMode === 'cart' && cart.length > 0) {
-        cart = [];
-        saveCart();
-        renderCart();
+        const res = await fetch('/api/orders/manual-upi', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data?.orderId) {
+          throw new Error(data?.error || 'Could not save order. Please try again.');
+        }
+
+        const serverOrderId = data.orderId;
+        const msgLines = [
+          '*ADARSH VIDEO GAMES · DIRECT UPI ORDER*',
+          `Order ID: ${serverOrderId}`,
+          `Payment Status: Pending Manual Verification`,
+          ...(data.shippingINR > 0 ? [`Subtotal: ${formatINR(data.subtotalINR)}`, `Shipping: ${formatINR(data.shippingINR)}`] : []),
+          `Payable Total: ${formatINR(data.totalINR)}`,
+          `UPI ID: ${getStoreUpiId()}`,
+          `UTR / Txn Ref: ${data.manualUpiRef || 'Attaching screenshot manually in WhatsApp'}`,
+          '',
+          '*ORDER ITEMS:*',
+          ...(upiMode === 'quick' ? orderLines : data.items.map((i) => `• ${i.name} ×${i.qty} (${formatINR(i.lineTotalINR)})`)),
+          '',
+          '*CUSTOMER & DELIVERY:*',
+          `Name: ${customer.name}`,
+          `Phone: ${customer.phone}`
+        ];
+        if (customer.email) msgLines.push(`Email: ${customer.email}`);
+        if (upiMode === 'quick') {
+          msgLines.push(`Address / Note: ${customer.address || 'Jammu Store Pickup'}${customer.pinCode ? ` (PIN: ${customer.pinCode})` : ''}`);
+        } else {
+          msgLines.push(
+            customer.fulfillment === 'delivery'
+              ? `Delivery Address: ${customer.address} (PIN: ${customer.pinCode})`
+              : 'Fulfillment: Jammu Store Pickup'
+          );
+        }
+        if (activeGeoLocation?.mapsUrl) {
+          msgLines.push(`Live GPS Location: ${activeGeoLocation.mapsUrl}`);
+        }
+        msgLines.push('', 'Please verify and confirm once received.');
+
+        const waUrl = buildOrderWhatsAppUrl(msgLines);
+        if (upiRefBadge) upiRefBadge.textContent = serverOrderId;
+        if (upiSentDesc) {
+          const proofNote = data.receiptStoredPrivately
+            ? 'Your screenshot was saved privately for the store owner, and you can also attach it inside WhatsApp.'
+            : 'Attach your UPI screenshot manually inside the WhatsApp chat.';
+          const refEl = upiSentRef || document.createElement('strong');
+          refEl.id = 'upiSentRef';
+          refEl.textContent = serverOrderId;
+          upiSentDesc.replaceChildren(
+            document.createTextNode('Order ID '),
+            refEl,
+            document.createTextNode(
+              ` (${formatINR(data.totalINR)}) is saved as Pending Manual Verification. Tap "Open Store WhatsApp Chat & Press Send" below and press Send in WhatsApp to notify us. ${proofNote}`
+            )
+          );
+        } else if (upiSentRef) {
+          upiSentRef.textContent = serverOrderId;
+        }
+        if (upiReopenWaLink) {
+          upiReopenWaLink.href = waUrl;
+          upiReopenWaLink.onclick = () => notifyWhatsappOpened(serverOrderId, data.statusToken);
+        }
+
+        if (upiFormWrap) upiFormWrap.classList.add('is-hidden');
+        if (upiSentPanel) upiSentPanel.classList.remove('is-hidden');
+
+        // Clear cart ONLY after durable MongoDB creation and confirmation panel display!
+        if (upiMode === 'cart' && cart.length > 0) {
+          cart = [];
+          saveCart();
+          resetIdempotencyKey();
+          renderCart();
+        }
+
+        window.open(waUrl, '_blank', 'noopener,noreferrer');
+      } catch (err) {
+        showUpiAlert(err.message || 'Unable to submit order right now.');
+      } finally {
+        isSubmittingManualUpi = false;
+        upiConfirmWaBtn.disabled = false;
+        upiConfirmWaBtn.textContent = origBtnLabel;
       }
     });
   }
@@ -1635,24 +2193,40 @@
     shipping: {
       title: 'Pan-India Shipping & Dispatch',
       sections: [
-        ['Delivery Window', 'Orders are dispatched safely from our Jammu store across India and typically arrive within 3 to 8 business days.'],
+        ['Delivery Window', 'Orders are dispatched from our Jammu store across India and typically arrive within 3 to 8 business days.'],
         ['Tested Before Dispatch', 'All consoles, refurbished PS4 systems, PSP bundles (32GB SanDisk SD, charger, jack & box), and controllers are tested before shipping.'],
-        ['Shipping Charges', 'Select refurbished and pre-owned systems carry nominal flat shipping fees (₹150–₹220) as noted on the product card.']
+        ['Shipping Charges', 'Select refurbished consoles, handhelds, and accessories carry nominal flat shipping fees shown on the product card when Pan-India Delivery is selected (₹0 for Jammu Store Pickup).']
       ]
     },
     returns: {
       title: 'Returns, Cancellations & 24h Defect Support',
       sections: [
         ['Final-Sale Return Policy', 'All sales are final. Voluntary returns or refunds for change of mind are not offered after dispatch.'],
-        ['24-Hour Damage Reporting', 'If an item arrives damaged or defective, report it within 24 hours of delivery on WhatsApp (+91 88998 22334) with your order reference and unboxing video/photos.'],
+        ['24-Hour Damage Reporting', 'If an item arrives damaged or defective, report it within 24 hours of delivery on WhatsApp (+91 88998 22334) with your Order ID and unboxing video/photos.'],
         ['Order Cancellations', 'There is no guaranteed cancellation window once an order is packed. Contact contact@adarshvideogames.com or +91 88998 22334 immediately for urgent requests.']
+      ]
+    },
+    terms: {
+      title: 'Terms & Conditions',
+      sections: [
+        ['Store Identity & Pricing', 'Adarsh Video Games (Est. 1986), Near Dudhadhari Mandir, Shastri Nagar, Gandhi Nagar, Jammu 180004. Prices are in INR and verified server-side at checkout.'],
+        ['Payment Verification', 'Razorpay online orders confirm only after payment capture verification. Direct UPI QR orders remain pending until manually verified by our store team against bank/UPI receipt.'],
+        ['Enquiry-Only Listings', 'Items marked "Price on Request" are confirmed directly via store WhatsApp (+91 88998 22334) based on live unit availability.']
+      ]
+    },
+    privacy: {
+      title: 'Privacy Policy & Customer Data',
+      sections: [
+        ['Information Collected', 'We collect only the customer details needed for payment verification and order fulfilment (name, phone/WhatsApp, email where required for online checkout, delivery address and PIN code).'],
+        ['Optional GPS & Payment Security', 'Location pin-drop is strictly optional and only attached with your explicit consent. We never store card numbers, CVV, UPI PINs, or banking passwords.'],
+        ['Access & Inquiries', 'Order records are accessible only to authorized store staff. To request correction or removal of your contact details, email contact@adarshvideogames.com or message +91 88998 22334.']
       ]
     },
     cod: {
       title: 'Cash on Delivery & Online Checkout',
       sections: [
-        ['Cash on Delivery (COD)', 'Pan-India COD orders can be booked directly through your Bag via WhatsApp confirmation (+91 88998 22334).'],
-        ['Razorpay Online Payments', 'Instant checkout via UPI, Credit/Debit Cards, NetBanking, and Wallets is protected with server-side HMAC signature verification.'],
+        ['Cash on Delivery (COD)', 'Pan-India COD orders are recorded in our system and confirmed via WhatsApp (+91 88998 22334).'],
+        ['Razorpay Online Payments', 'Instant checkout via UPI, Credit/Debit Cards, NetBanking, and Wallets is protected with server-side HMAC signature and payment capture verification.'],
         ['Store Pickup (Jammu)', 'Visit us at Near Dudhadhari Mandir, Shastri Nagar, Gandhi Nagar, Jammu 180004 (opens 9:00 AM).']
       ]
     }
@@ -1780,8 +2354,17 @@
   function safeAssetSrc(src) {
     if (typeof src !== 'string') return '';
     const trimmed = src.trim();
-    if (/^(?:\.?\/)?assets\/[a-zA-Z0-9._/-]+$/.test(trimmed)) return trimmed;
-    if (/^https:\/\/[^\s"'<>]+$/i.test(trimmed)) return trimmed;
+    if (/^(?:\.?\/)?assets\/[a-zA-Z0-9_-]+\.(?:png|jpe?g|webp)$/.test(trimmed)) return trimmed;
+    const cloud = storeRuntimeConfig.cloudinaryCloudName;
+    if (
+      cloud &&
+      /^[a-z0-9_-]{2,64}$/i.test(cloud) &&
+      trimmed.startsWith(`https://res.cloudinary.com/${cloud}/image/upload/`) &&
+      !trimmed.includes('..') &&
+      !trimmed.includes('?')
+    ) {
+      return trimmed;
+    }
     return '';
   }
 
@@ -1858,6 +2441,7 @@
       img.src = imgSrc;
       img.alt = p.name;
       img.loading = 'lazy';
+      img.decoding = 'async';
       if (p.variantClass) img.className = p.variantClass;
       media.appendChild(img);
       article.appendChild(media);
@@ -1908,6 +2492,7 @@
       img.src = imgSrc;
       img.alt = p.name;
       img.loading = 'lazy';
+      img.decoding = 'async';
       if (p.darkBlend) img.classList.add('img-dark-blend');
       media.appendChild(img);
     }
@@ -1955,6 +2540,7 @@
       img.src = imgSrc;
       img.alt = p.name;
       img.loading = 'lazy';
+      img.decoding = 'async';
       art.appendChild(img);
     } else if (p.photoClass) {
       art.appendChild(createEl('div', 'game-art-photo ' + p.photoClass));
@@ -2040,6 +2626,16 @@
       const data = await res.json();
       if (!data || !Array.isArray(data.products)) return;
 
+      if (data.storeConfig) {
+        storeRuntimeConfig = {
+          ...storeRuntimeConfig,
+          ...data.storeConfig,
+          manualUpi: { ...storeRuntimeConfig.manualUpi, ...(data.storeConfig.manualUpi || {}) },
+          analytics: { ...storeRuntimeConfig.analytics, ...(data.storeConfig.analytics || {}) }
+        };
+        initOptionalAnalytics();
+      }
+
       const products = data.products;
       const consoles = [];
       const accessories = [];
@@ -2057,6 +2653,7 @@
             name: p.name,
             subtitle: p.specLine || p.brand || p.section,
             priceINR: p.priceINR,
+            shippingINR: Number.isInteger(p.shippingINR) ? p.shippingINR : 0,
             img: safeAssetSrc(p.image),
             priceType: p.priceType,
             inStock: p.inStock !== false,
@@ -2091,13 +2688,17 @@
             desc: p.spotlightDesc || p.specLine || p.name,
             priceLabel: p.priceType === 'quote' ? 'Store Quote' : 'Store Price',
             price: p.priceType === 'quote' ? 'Call for Quote' : formatINR(p.priceINR),
-            mrp: p.mrpINR && p.mrpINR > p.priceINR ? formatINR(p.mrpINR) : '',
+            mrp: p.mrpINR && p.priceINR && p.mrpINR > p.priceINR ? formatINR(p.mrpINR) : '',
             img: safeAssetSrc(p.image) || 'assets/ps5-showcase.jpg',
             alt: p.name,
             specs:
               Array.isArray(p.spotlightSpecs) && p.spotlightSpecs.length > 0
                 ? p.spotlightSpecs
-                : [p.specLine || 'Verified Hardware', 'Adarsh Tested', 'Store Warranty'],
+                : [
+                  ['Highlight', p.specLine || 'Verified Hardware'],
+                  ['Condition', 'Adarsh Bench-Tested'],
+                  ['Support', 'Jammu Store Care']
+                ],
             prompt: p.spotlightAskPrompt || `Tell me about ${p.name}`,
             askLabel: 'Ask Assistant',
             inStock: !outOfStock,
@@ -2156,7 +2757,8 @@
   }
 
   renderCart();
+  syncPendingCheckButton();
   if (window.location.protocol !== 'file:') {
-    syncLiveCatalog();
+    syncLiveCatalog().then(() => checkPendingRazorpayOrder(true));
   }
 })();
